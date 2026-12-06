@@ -3,21 +3,21 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>876585514925-acu3vd7gieqibp29po62qb9ofmrhs3nr.apps.googleusercontent.com</string>
+	<string>661010009971-i3pupabcnvp7oj4g3qntvda4q37tap4e.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.876585514925-acu3vd7gieqibp29po62qb9ofmrhs3nr</string>
+	<string>com.googleusercontent.apps.661010009971-i3pupabcnvp7oj4g3qntvda4q37tap4e</string>
 	<key>API_KEY</key>
-	<string>AIzaSyBKxsdMUcsLxwE4zQN6wdZYDrrtSubHZ1I</string>
+	<string>AIzaSyCNlJbgYai95dNd4WMItgQwKRDl0lPUcnU</string>
 	<key>GCM_SENDER_ID</key>
-	<string>876585514925</string>
+	<string>661010009971</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.yotuya.mikata</string>
+	<string>com.yotuya.hosei</string>
 	<key>PROJECT_ID</key>
-	<string>yotuya-b7aa2</string>
+	<string>hosei-no-mikata</string>
 	<key>STORAGE_BUCKET</key>
-	<string>yotuya-b7aa2.firebasestorage.app</string>
+	<string>hosei-no-mikata.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:876585514925:ios:96a7c312e6942f8bb8d324</string>
+	<string>1:661010009971:ios:8297c755cec068d4ffbf06</string>
 </dict>
 </plist>
