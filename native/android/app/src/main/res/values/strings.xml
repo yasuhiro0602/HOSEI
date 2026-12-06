@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">法政生のミカタ</string>
+    <string name="title_activity_main">法政生のミカタ</string>
+    <string name="package_name">com.yotuya.hosei</string>
+    <string name="custom_url_scheme">com.yotuya.hosei</string>
+</resources>

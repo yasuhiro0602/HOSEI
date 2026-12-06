@@ -1,0 +1,23 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
+// NOTE: appId is PROVISIONAL — com.yotuya.hosei is the analog of Sophia's
+// com.yotuya.mikata (com.<team>.<app-short>; team is Yotuya). "mikata" alone
+// would collide with Sophia's bundle ID, so the university name is used.
+// CONFIRM with the team/user BEFORE creating the Apple App ID — a bundle ID
+// cannot be changed after store submission. See NATIVE-BASE.md.
+const config: CapacitorConfig = {
+  appId: 'com.yotuya.hosei',
+  appName: '法政生のミカタ',
+  webDir: 'www',
+  plugins: {
+    // Native sign-in (same as Sophia): the plugin only fetches the provider
+    // credential natively; the app finishes sign-in with the Firebase JS
+    // SDK (signInWithCredential) so web and native share one auth state.
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com', 'apple.com'],
+    },
+  },
+};
+
+export default config;
