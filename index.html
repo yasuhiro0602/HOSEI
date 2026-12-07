@@ -7136,9 +7136,8 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
       /* 未記録の件数: 本人記録が無く、自動記録でも埋まっていない回だけを数える
          （自動で埋まった回を未記録に数えると、学期末確認の実数とバッジが食い違う） */
       function unrecCount(code, c, st){
-        var n = c.plan.length - st.a - st.l - st.x;
+        var n = meetingsTotal(c) - st.a - st.l - st.x;
         var m = sessState[code] || {};
-        for (var i = 0; i < c.plan.length; i++){ if (!m[i] && isAutoSess(code, i)) n--; }
         Object.keys(m).forEach(function(k){ if (m[k] === "c") n--; });
         return Math.max(0, n);
       }
@@ -7472,7 +7471,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
          and displays the live ratios for the current combination. */
       var COURSE_HUES = [
         { name:"ローズ", light:{ bg:"#F2D3DC", ink:"#9D2548" }, std:{ bg:"#EA99B1", ink:"#3E0C1A" }, deep:{ bg:"#981339", ink:"#FFFFFF" } },
-        { name:"ピーチ", light:{ bg:"#F5DDCE", ink:"#84461F" }, std:{ bg:"#EAB899", ink:"#3E1F0C" }, deep:{ bg:"#984613", ink:"#FFFFFF" } },
+        { name:"ピーチ", light:{ bg:"#F5DDCE", ink:"#84461F" }, std:{ bg:"#EAB899", ink:"#3E1F0C" }, deep:{ bg:"#E67E00", ink:"#FFFFFF" } },
         { name:"イエロー", light:{ bg:"#F5EBC4", ink:"#6B5B19" }, std:{ bg:"#EADA99", ink:"#3E340C" }, deep:{ bg:"#886F0F", ink:"#FFFFFF" } },
         { name:"ライム", light:{ bg:"#E5EDCB", ink:"#516317" }, std:{ bg:"#D7EA99", ink:"#323E0C" }, deep:{ bg:"#5D760D", ink:"#FFFFFF" } },
         { name:"セージ", light:{ bg:"#D8E8D7", ink:"#22671E" }, std:{ bg:"#AADDA6", ink:"#123B0F" }, deep:{ bg:"#24831E", ink:"#FFFFFF" } },
@@ -7513,19 +7512,23 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
          blocks all agree. syncColor keeps c.color (the syllabus/add-list
          dot) on the same resolved colour. The student can still recolour
          any course afterwards via the hue x density picker.
-         2026-11-28 (user request 「前にもどして」): COURSE_HUES restored
-         verbatim to the 2026-11-26 colour-blind-checked 8-hue palette
-         (the 10-hue pastel palette is gone), the default hue is
-         オレンジ (index 6) and the initial density below is 濃い, so
-         default courses render deep enji #F08300 with white text again.
+         2026-12-07 (user request, TestFlight screenshot): the
+         2026-12-05 per-course hash assignment (12 pastel colours) is
+         removed. hueForCode returns the fixed index 1 (ピーチ) and
+         the initial density below is 濃い, and ピーチ x 濃い is the
+         Hosei theme orange #E67E00 itself, so default courses render
+         solid #E67E00 with white text — the same scheme as Sophia
+         (one fixed default hue x deep). The hue x density picker
+         still recolours any course manually, and manual choices
+         persist as overrides (diffs from these defaults).
          hueIdxOf wraps out-of-range saved indices (8/9 from the 10-hue
          era) into range, so old saves cannot break the lookup. */
       function hueForCode(code){
         var h = 0, s = String(code || "");
         for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-        return h % COURSE_HUES.length; /* 科目コードのハッシュで12色を割当 (2026-12-05 全校統一パステル) */
+        return 1; /* default color: 法政オレンジ (ピーチ x 濃い = #E67E00) single (2026-12-07, user request) */
       }
-      COURSES.forEach(function(c){ c.hueIdx = hueForCode(c.code); c.density = "light"; syncColor(c); });
+      COURSES.forEach(function(c){ c.hueIdx = hueForCode(c.code); c.density = "deep"; syncColor(c); });
       /* WCAG contrast, computed live so the colour panel can show the real
          ratios of the combination the student is looking at. */
       function relLum(hex){
@@ -8642,7 +8645,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         });
         box.innerHTML = list.length ? list.map(function(c){
           var fit = (c.day === addSlot.day && c.period === addSlot.period);
-          return '<div class="syl-item syl-card" data-add-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0"><span class="syl-main"><span class="t"><span aria-hidden="true" style="display:inline-block;width:11px;height:11px;border-radius:4px;background:'+c.color+';box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);margin-right:7px;vertical-align:0"></span>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
+          return '<div class="syl-item syl-card" data-add-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0"><span class="syl-main"><span class="t">'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
             '<span class="m">' + (c.odVirtual ? '<span>オンデマンド（曜日・時限なし）</span>' : '<span>元の曜限：'+slotText(c)+'</span>') + '<span>'+esc(c.room)+'</span><span>'+esc(c.teacher.split("（")[0])+'</span><span>'+c.credits+'単位</span>' +
 
             (c.lottery ? '<span class="badge b-lot">抽選</span>' : "") +
@@ -8985,7 +8988,84 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         }
         openCourseFull(code, day, period);
       }
-            function planPartSplit(topic){
+            var NO_CLASS_DATES = {}; /* (bs) 休講日カレンダーは大学別データ未投入のため空（冬季休業は isClassDay 側で処理） */
+      function planMetaFor(c){
+        var M = window.__PLANMETA; if (!M || !c) return null;
+        return M[c.code + "|" + c.term + "|" + c.teacher] || null;
+      }
+      function planConf(c){ var m = planMetaFor(c); return m ? m.conf : "rule"; }
+      function planItems(c){
+        var m = planMetaFor(c);
+        var toks = (m && typeof m.items === "string") ? m.items.split(",") : null;
+        return (c.plan || []).map(function(w, i){
+          if (toks && toks[i]){ var t = toks[i]; return { kind: t.charAt(0), kai: t.length > 1 ? parseInt(t.slice(1), 10) : null, topic: w[1] }; }
+          return { kind: "s", kai: w[0], topic: w[1] };
+        });
+      }
+      function sessionItems(c){ return planItems(c).filter(function(it){ return it.kind === "s"; }); }
+      function offeringSlots(c){
+        var seen = {}, out = [];
+        COURSES.forEach(function(x){
+          if (x.code === c.code && x.term === c.term && x.period !== 7 && x.day != null && x.day >= 0){
+            var k = x.day + "-" + x.period;
+            if (!seen[k]){ seen[k] = 1; out.push({ day: x.day, period: x.period }); }
+          }
+        });
+        out.sort(function(a, b){ return (a.day - b.day) || (a.period - b.period); });
+        return out;
+      }
+      function meetingDate(c, mi){
+        var slots = offeringSlots(c); if (!slots.length || !TERM_STARTS[c.term]) return null;
+        var base = parseDateStr(TERM_STARTS[c.term]); if (!base) return null;
+        var baseDow = (base.getDay() + 6) % 7;
+        var count = -1;
+        for (var w = 1; w <= 40; w++){
+          for (var si = 0; si < slots.length; si++){
+            var off = (slots[si].day - baseDow + 7) % 7;
+            var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + (w - 1) * 7 + off);
+            if (!isClassDay(d)) continue;
+            count++;
+            if (count === mi) return d;
+          }
+        }
+        return null;
+      }
+      function meetingsTotal(c){
+        var si = sessionItems(c).length;
+        var slots = offeringSlots(c);
+        if (!slots.length) return si;               /* オンデマンド等: 計画項目を開催として扱う */
+        if (planConf(c) === "rule") return si;      /* 対応が規則として立つ科目は計画回数＝開催数 */
+        return Math.min(curWeekFor(c.term), 16) * slots.length;   /* 未確定: 経過した開催のみ。学期は最大16週として上限を切る（未来や終了後を推測で作らない） */
+      }
+      function meetingIdxForDate(c, ds){
+        var slots = offeringSlots(c); if (!slots.length || !TERM_STARTS[c.term]) return -1;
+        var target = parseDateStr(ds); if (!target || !isClassDay(target)) return -1;
+        var base = parseDateStr(TERM_STARTS[c.term]); if (!base) return -1;
+        var baseDow = (base.getDay() + 6) % 7;
+        var dow = (target.getDay() + 6) % 7;
+        var pos = -1;
+        for (var i = 0; i < slots.length; i++){ if (slots[i].day === dow && slots[i].period === c.period) pos = i; }
+        if (pos < 0) return -1;
+        var count = 0;
+        for (var w = 1; w <= 40; w++){
+          for (var si = 0; si < slots.length; si++){
+            var off = (slots[si].day - baseDow + 7) % 7;
+            var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + (w - 1) * 7 + off);
+            if (!isClassDay(d)) continue;
+            if (d.getTime() === target.getTime() && si === pos) return count;
+            count++;
+          }
+        }
+        return -1;
+      }
+      function classDateStr(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+      function isClassDay(d){
+        if (NO_CLASS_DATES[classDateStr(d)]) return false;
+        var t = d.getTime();
+        if (t >= new Date(2026, 11, 24).getTime() && t <= new Date(2027, 0, 6).getTime()) return false; /* 冬季休業 */
+        return true;
+      }
+      function planPartSplit(topic){
         var t = String(topic || "");
         var m = t.match(/第([一二三四五六七八九十]+)部/);
         if (!m) return null;
@@ -9042,21 +9122,28 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         if (!sessState[code]) sessState[code] = {};
         var SESS_LABEL = { a:"出席", l:"遅刻", x:"欠席", c:"休講" };
         var planHtml = (function(){
-          var curPart = null, rows = [];
-          c.plan.forEach(function(w, idx){
-            var topic = w[1], extra = "";
+          var items = planItems(c);
+          var slotsN = offeringSlots(c).length;
+          var wkNow = curWeekFor(c.term);
+          var ord = -1; var curPart = null; /* #309の部見出し分離をチームのplanItems描画へ移植（2026-12-06 15:40のチーム同期で planPartSplit 呼び出しが落ちたため復旧。plan-metaにp分類が無い科目は回の文言から部を見出しとして抜き出す）。 */
+          var rows = items.map(function(it){
+            if (it.kind === "p"){ var pp0 = planPartSplit(it.topic); curPart = pp0 ? pp0.part : it.topic; return ['<li class="sess plan-part"><span class="wn">部</span><span>' + esc(it.topic) + '</span></li>']; }
+            if (it.kind === "n") return ['<li class="sess plan-note"><span class="wn">備考</span><span>' + esc(it.topic) + '</span></li>'];
+            var topic = it.topic, extra = [];
             var ps = planPartSplit(topic);
-            if (ps){ if (ps.part !== curPart){ curPart = ps.part; extra = '<li class="sess plan-part"><span>'+esc(ps.head)+'</span></li>'; } if (ps.remain) topic = ps.remain; }
-            var cur = (w[0]===curWeekFor(c.term));
-            var sv = sessState[code][idx] || "";
-            var auto = (!sv && geoEnabled && geoPerCourse[code] !== false) ? autoRecordFor(code, idx) : null;
+            if (ps){ if (ps.part !== curPart){ curPart = ps.part; extra.push('<li class="sess plan-part"><span>'+esc(ps.head)+'</span></li>'); } if (ps.remain) topic = ps.remain; }
+            ord++;
+            var mi = ord;
+            var mdRow = slotsN ? meetingDate(c, mi) : null;
+            var cur = mdRow ? (Math.floor((mdRow.getTime() - parseDateStr(TERM_STARTS[c.term]).getTime()) / 6048e5) + 1 === wkNow) : (it.kai === wkNow);
+            var sv = sessState[code][mi] || "";
+            var auto = (!sv && geoEnabled && geoPerCourse[code] !== false) ? autoRecordFor(code, mi) : null;
             if (auto){
-              rows.push(extra + '<li class="sess has-auto'+(cur?' cur':"")+'" data-sess="'+idx+'" role="button" tabindex="0" aria-label="第'+w[0]+'回は市ヶ谷キャンパスにいた記録から自動で「'+SESS_LABEL[auto.kind]+'」と記録されています（タップで本人記録に直せます）"><span class="wn">'+w[0]+'</span><span>'+esc(topic)+'<span class="auto-badge">市ヶ谷で自動</span></span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip s'+(auto.kind==="a"?"aa":"al")+'" data-chip="'+idx+'"'+(cur?' style="margin-left:6px"':"")+'>'+GEO_AUTO_LABEL[auto.kind]+'</span></li>');
-            } else {
-              rows.push(extra + '<li class="sess'+(cur?' cur':"")+'" data-sess="'+idx+'" role="button" tabindex="0" aria-label="第'+w[0]+'回の出欠を記録（タップで 出席→遅刻→欠席→休講→未記録）"><span class="wn">'+w[0]+'</span><span>'+esc(topic)+'</span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip '+(sv?("s"+sv):"")+'" data-chip="'+idx+'"'+(cur?' style="margin-left:6px"':"")+'>'+(sv?SESS_LABEL[sv]:"未記録")+'</span></li>');
+              return extra.concat(['<li class="sess has-auto'+(cur?' cur':"")+'" data-sess="'+mi+'" role="button" tabindex="0" aria-label="第'+it.kai+'回は市ヶ谷キャンパスにいた記録から自動で「'+SESS_LABEL[auto.kind]+'」と記録されています（タップで本人記録に直せます）"><span class="wn">'+it.kai+'</span><span>'+esc(topic)+'<span class="auto-badge">市ヶ谷で自動</span></span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip s'+(auto.kind==="a"?"aa":"al")+'" data-chip="'+mi+'"'+(cur?' style="margin-left:6px"':"")+'>'+GEO_AUTO_LABEL[auto.kind]+'</span></li>']);
             }
-          });
-          return '<ol class="plan">' + rows.join("") + '</ol>';
+            return extra.concat(['<li class="sess'+(cur?' cur':"")+'" data-sess="'+mi+'" role="button" tabindex="0" aria-label="第'+it.kai+'回の出欠を記録（タップで 出席→遅刻→欠席→休講→未記録）"><span class="wn">'+it.kai+'</span><span>'+esc(topic)+'</span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip '+(sv?("s"+sv):"")+'" data-chip="'+mi+'"'+(cur?' style="margin-left:6px"':"")+'>'+(sv?SESS_LABEL[sv]:"未記録")+'</span></li>']);
+          }).reduce(function(a,b){ return a.concat(b); }, []).join("");
+          return '<ol class="plan">' + rows + '</ol>';
         })();
         var ck = CHECK_LABEL[c.check];
         function attBoxHTML(kind, label, val){
@@ -9125,7 +9212,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           '<div class="panel"><div class="ph">成績評価</div>'+gradHtml+'</div>' +
           '<div class="panel"><div class="ph">授業計画 <span class="weekpill">第'+curWeekFor(c.term)+'週（目安）</span></div>'+planHtml+
             (geoAutos.some(function(d){ return d.code===code && geoEnabled && geoPerCourse[code] !== false; }) ? '<p class="src-note" style="margin-top:10px;line-height:1.75"><b>市ヶ谷で自動</b>＝市ヶ谷キャンパスにいた記録で埋まった回<br>違ったらその回をタップで修正（本人記録が優先）<br>確定は不要</p>' : '') +
-            '<p class="src-note" style="margin-top:8px">この授業は全'+c.plan.length+'回です（シラバス原文で複数回分がまとめて書かれている項目も、1回ずつ分けて表示しています。内容は原文のままです）。進行週は休講・補講で前後します。各回をタップすると、その回だけの出欠を記録できます。</p></div>' +
+            '<p class="src-note" style="margin-top:8px">この授業は全'+sessionItems(c).length+'回です' + (function(){ var pi = planItems(c); var np = 0, nn = 0; pi.forEach(function(x){ if (x.kind === "p") np++; if (x.kind === "n") nn++; }); var t = ""; if (np) t += "。部の概要" + np + "件"; if (nn) t += (np ? "と" : "。") + "備考" + nn + "件"; if (t) t += "は授業回数に含めていません"; return t; })() + '。進行は休講・補講で前後します。各回をタップすると、その回だけの出欠を記録できます。</p>' + (planConf(c) === 'unresolved' ? '<p class="src-note" style="margin-top:8px">この科目はシラバスの記載形式のため、授業内容と開催回の対応が確定していません。出欠は開催順に記録されます。</p>' : '') + '</div>' +
           (function(){
             var nf = {};
             (function(){
@@ -9165,13 +9252,14 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           })() +
           '<a class="loyola-link" href="https://syllabus.hosei.ac.jp/" target="_blank" rel="noopener">法政シラバスで原文を見る<span class="arr">↗</span></a>' +
           '<p class="src-note" style="margin:-6px 0 12px">法政では法政シラバスの詳細ページ自体が全文ページのため、「ブラウザで全文を見る」リンクは無く、ページ上部に印刷ボタンがあります。公式サイトのシラバス検索から年度2025＋登録コード '+c.code+' で原文を開けます。</p>' +
-          '<div class="panel"><div class="ph">テキスト（教科書）</div><p style="font-size:13.5px;margin:0">'+(c.textbook ? esc(c.textbook) : '<span style="color:var(--app-sub)">シラバスに記載なし</span>')+'</p></div>' +
+          '<div class="panel"><div class="ph">テキスト（教科書）</div><p style="font-size:13.5px;margin:0">'+esc(c.textbook)+'</p></div>' +
           '<div class="panel"><div class="ph">科目情報</div>' +
             '<p style="font-size:13.5px;margin:0 0 6px">'+esc(c.fac)+'／'+esc(c.form)+'／ナンバリング '+c.numbering+'（'+c.level+'）</p>' +
-            '<p style="font-size:13.5px;margin:0">'+(c.note ? esc(c.note) : '<span style="color:var(--app-sub)">シラバスに記載なし</span>')+'</p>' +
+            '<p style="font-size:13.5px;margin:0">'+esc(c.note)+'</p>' +
             '<p class="src-note" style="margin-top:8px">出典：法政大学 法政シラバス「シラバス参照」2026年度・登録コード '+c.code+'（公式サイト経由・ログイン不要で公開）</p></div>' +
           '<button class="sem-open-btn" id="sem-open-btn" type="button"><span><span class="sob-main">学期の出欠を確認</span><span class="sob-sub">'+'全回の一覧をまとめて確認' +'</span></span>'+(unrecCount(code, c, st) > 0 ? '<span class="sob-badge">未記録'+unrecCount(code, c, st)+'件</span>' : '')+'<span class="sob-arr" aria-hidden="true">›</span></button>' +
           '<div class="edit-row"><button class="btn-del" id="del-btn">'+(isPlaced(c)?"時間割から削除":"削除")+'</button></div>';
+        
         document.getElementById("sheet-course").classList.add("on");
         document.querySelector("#sheet-course .screen").scrollTop = 0;
         function paintSess(){
@@ -9179,7 +9267,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           var counts = sessCounts(code2); attState[code2] = counts;
           document.querySelectorAll("#course-body [data-cnt]").forEach(function(el){
             var k = el.getAttribute("data-cnt");
-            var nv = String((k === "u") ? (curCourse.plan.length - counts.a - counts.l - counts.x) : counts[k]);
+            var nv = String((k === "u") ? unrecCount(code2, curCourse, counts) : counts[k]);
             if (el.textContent !== nv){
               el.textContent = nv;
               /* v19: pop only the number that actually changed */
@@ -9197,11 +9285,12 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         }
         /* 回の長押しで開く記録ピッカー（このスコープで sessState を直接触る） */
         function openSessPick(code, idx, effVal){
-          var c = byCode(code); if (!c || !c.plan || !c.plan[idx]) return;
+          var c = byCode(code); if (!c) return;
+          var siPick = sessionItems(c); if (!siPick[idx]) return;
           var root = document.getElementById("sess-pick"); if (!root) return;
           root.__sp = { code: code, idx: idx };
           var t = document.getElementById("sp-title");
-          if (t) t.textContent = "第" + c.plan[idx][0] + "回の記録";
+          if (t) t.textContent = "第" + siPick[idx].kai + "回の記録";
           var n = document.getElementById("sp-now");
           if (n) n.textContent = "現在：" + (SESS_LABEL[effVal] || "未記録");
           root.querySelectorAll(".sp-opt").forEach(function(btn){
@@ -9319,7 +9408,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           var code2 = curCourse.code;
           var m = sessState[code2] || {};
           var fillable = 0;
-          for (var i = 0; i < curCourse.plan.length; i++){
+          for (var i = 0; i < meetingsTotal(curCourse); i++){
             if (!m[i] && !isAutoSess(code2, i)) fillable++;
           }
           document.querySelectorAll("#course-body [data-att]").forEach(function(b){
@@ -9369,6 +9458,13 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           } else if (!ov){
             setDateOverride(ds, curCourse.code, { type: "cancel", room: "", memo: "" });
           } else return;
+          var mi2 = meetingIdxForDate(curCourse, ds);
+          if (mi2 >= 0){
+            if (!sessState[curCourse.code]) sessState[curCourse.code] = {};
+            if (ov && ov.type === "cancel"){ if (sessState[curCourse.code][mi2] === "c") delete sessState[curCourse.code][mi2]; }
+            else if (!sessState[curCourse.code][mi2]) sessState[curCourse.code][mi2] = "c";
+            touchSess(curCourse.code, mi2);
+          }
           if (typeof __save === "function") __save();
           renderTT(); renderNextStrip(); refreshSched();
           refreshDetailKeepScroll();
@@ -9604,19 +9700,24 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
       function semSessions(code){
         var c = byCode(code); if (!c) return [];
         var m = sessState[code] || {};
-        return c.plan.map(function(w, idx){
-          var sv = m[idx] || "";
-          if (sv) return { n:w[0], st:sv, src:"hon", topic:w[1], planIdx:idx,
-            note:"授業詳細の回ごと記録から集計しています。" };
-          /* 案3（01時・時間割）: 自動記録の回は「自動」を保持する。本人記録が無い回でも
-             geoAutos に自動記録があれば、その種別と理由を持ったまま画面Bに出す。
-             これが無いと自動で埋まった回が「未記録」に化けて、直す対象が分からなくなる */
-          var au = isAutoSess(code, idx) ? autoRecordFor(code, idx) : null;
-          if (au) return { n:w[0], st:au.kind, src:"auto", topic:w[1], planIdx:idx,
-            note: au.why || "授業時間帯に市ヶ谷キャンパスにいた記録から自動で埋まりました。" };
-          return { n:w[0], st:"", src:"unrec", topic:w[1], planIdx:idx,
-            note:"まだ記録がありません。この科目では「不明」ではなく「未記録」として正直に表示しています。" };
-        });
+        var total = meetingsTotal(c);
+        var si = sessionItems(c);
+        var conf = planConf(c);
+        var slots = offeringSlots(c);
+        var out = [];
+        for (var mi = 0; mi < total; mi++){
+          var mapped = (conf === "rule" && si[mi]) ? si[mi] : null;
+          var dt = slots.length ? meetingDate(c, mi) : null;
+          var dateLbl = dt ? ((dt.getMonth() + 1) + "/" + dt.getDate() + "（" + "日月火水木金土"[dt.getDay()] + "）") : "";
+          var topic = mapped ? mapped.topic : (dateLbl || ("第" + (mi + 1) + "回"));
+          var nLbl = mapped ? mapped.kai : (mi + 1);
+          var sv = m[mi] || "";
+          if (sv){ out.push({ n: nLbl, st: sv, src: "hon", topic: topic, planIdx: mi, note: "授業詳細の回ごと記録から集計しています。" }); continue; }
+          var au = isAutoSess(code, mi) ? autoRecordFor(code, mi) : null;
+          if (au){ out.push({ n: nLbl, st: au.kind, src: "auto", topic: topic, planIdx: mi, note: au.why || "授業時間帯に市ヶ谷キャンパスにいた記録から自動で埋まりました。" }); continue; }
+          out.push({ n: nLbl, st: "", src: "unrec", topic: topic, planIdx: mi, note: "まだ記録がありません。この科目では「不明」ではなく「未記録」として正直に表示しています。" });
+        }
+        return out;
       }
       function openSem(code){
         semSel = null;
@@ -9642,8 +9743,9 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         var remain = Math.max(0, limit - cnt.x);
         var p = PERIODS[c.period-1] || { s:"", e:"" };
         var html = '<div class="course-hero" style="background:'+resBg(c)+';color:'+resInk(c)+'"><div class="en">'+esc(c.en)+'</div><h2>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</h2>' +
-          '<p style="margin:8px 0 0;font-size:12.5px;opacity:.92">'+((c.day<0||!c.period) ? ((typeof isOnDemandRec === "function" && isOnDemandRec(c)) ? 'オンデマンド' : '曜日時限未定') : (c.period===7 ? DAYS[c.day]+' オンデマンド' : DAYS[c.day]+c.period+'限（'+p.s+'–'+p.e+'）'))+'・'+esc(c.room)+' ・ 全'+total+'回</p></div>';
+          '<p style="margin:8px 0 0;font-size:12.5px;opacity:.92">'+(c.period===7 ? DAYS[c.day]+' オンデマンド' : (c.day < 0 || c.period < 1) ? '曜日時限未定' : DAYS[c.day]+c.period+'限（'+p.s+'–'+p.e+'）')+'・'+esc(c.room)+' ・ 全'+total+'回</p></div>';
         html += '<p style="font-size:13px;line-height:1.7;margin:0 0 12px">位置情報から出欠を自動で記録しています。違っている回は、タップして上書きできます。</p>';
+        if (planConf(c) === 'unresolved') html += '<p style="font-size:12.5px;line-height:1.7;margin:0 0 12px">この科目はシラバスの記載形式のため、授業内容と開催回の対応が確定していません。出欠は開催日ごとに記録されます。</p>';
         html += '<div class="sem-sum">' +
           '<div class="ss-box"><div class="ss-v" style="color:#2e7d43">'+cnt.a+'</div><div class="ss-k">出席</div></div>' +
           '<div class="ss-box"><div class="ss-v" style="color:#a66a12">'+cnt.l+'</div><div class="ss-k">遅刻</div></div>' +
@@ -9658,7 +9760,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           '</div>' +
           (hasLim ? '<div class="sg-bar"><i style="width:'+(limit>0 ? Math.min(100, cnt.x/limit*100) : 100)+'%"></i></div>' : '') +
           '</div>';
-        html += '<div class="sem-legend"><span><i style="background:#F08300"></i>本人記録（濃色）＝絶対・変更不可</span><span><i style="background:#FDEBD3;border:1px solid #bcdcc9"></i>市ヶ谷キャンパス記録から自動（薄色）</span><span><i style="background:var(--app-line)"></i>'+"未記録"+'</span></div>';
+        html += '<div class="sem-legend"><span><i style="background:#7d2233"></i>本人記録（濃色）＝絶対・変更不可</span><span><i style="background:#f6e8ea;border:1px solid #bcdcc9"></i>市ヶ谷キャンパス記録から自動（薄色）</span><span><i style="background:var(--app-line)"></i>'+"未記録"+'</span></div>';
         html += '<div class="sem-grid">' + list.map(function(s, idx){
           var cls, stTxt, srcTxt;
           if (!s.st){ cls = "unrec"; stTxt = "未記録"; srcTxt = ""; }
@@ -9872,7 +9974,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           var addBtn = added
             ? '<button type="button" class="syl-add is-added" data-syl-add="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+'は時間割に追加済みです"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
             : '<button type="button" class="syl-add" data-syl-add="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+'を時間割に追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
-          return '<div class="syl-item syl-card" data-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0" aria-label="'+esc(dispTitle(c))+'の詳細を開く"><span class="syl-main"><span class="t"><span aria-hidden="true" style="display:inline-block;width:11px;height:11px;border-radius:4px;background:'+c.color+';box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);margin-right:7px;vertical-align:0"></span>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
+          return '<div class="syl-item syl-card" data-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0" aria-label="'+esc(dispTitle(c))+'の詳細を開く"><span class="syl-main"><span class="t">'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
             '<span class="m"><span>'+slotText(c)+'</span><span>'+esc(c.room)+'</span><span>'+esc(c.teacher.split("（")[0])+'</span><span>'+c.credits+'単位</span>' +
             (c.lottery?'<span class="badge b-lot">抽選</span>':"") +
             (isOnDemandRec(c)?'<span class="badge b-od">オンデマンド</span>':"") +
@@ -12126,7 +12228,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           visDays.forEach(function(di){
             var t = byCell[di + "|" + p.n];
             if (t){
-              var shim = { code:t.code, title:t.name || "", hueIdx:hueForCode(t.code), density:"light" };
+              var shim = { code:t.code, title:t.name || "", hueIdx:hueForCode(t.code), density:"deep" };
               var o = (di === TODAY7) ? ovToday[t.code] : null;
               var isCancel = !!(o && o.type === "cancel");
               var roomTxt = (o && o.type === "room") ? (o.room || "") : (t.room || "");
@@ -36054,6 +36156,7 @@ var FMT = {
           try {
             const IK = "mikata-install-counted-v1";
             if (localStorage.getItem(IK)) return;
+            if (!isNativeApp()) return;
             setDoc(doc(db, "stats", "counters"), { installs: increment(1) }, { merge: true }).then(() => {
               try { localStorage.setItem(IK, "1"); } catch (e) { /* 控えの保存失敗は無視 */ }
             }).catch(() => { /* ルール未対応などでは次回に再試行 */ });
