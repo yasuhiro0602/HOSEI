@@ -10,7 +10,7 @@
 //   placeholder at deploy time via its deploy_prototype.py; the Hosei build
 //   has no equivalent deploy script yet, so bump VERSION manually whenever
 //   index.html changes and the old cache must be dropped.
-const VERSION = "v21";
+const VERSION = "v26";
 const CACHE_NAME = "hosei-" + VERSION;
 
 const PRECACHE_URLS = [
