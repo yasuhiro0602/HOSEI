@@ -3935,6 +3935,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
               <button class="abar-btn" id="btn-cal" aria-label="学事暦を開く"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
               <button class="abar-btn" id="btn-ttset" aria-label="時間割の設定を開く"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>
             </div>
+            <div class="tt-weekbar" id="tt-weekbar" role="status" aria-label="今週" hidden></div>
             <div id="announce-banner" hidden></div>
             <div class="next-strip" aria-label="次の授業"><span class="ns-main" id="ns-main"></span><span class="ns-time" id="ns-time"></span><span class="geo-chip" id="geo-chip" role="status" aria-label="現在地：市ヶ谷キャンパスにいます" hidden style="display:none"><i aria-hidden="true"></i>市ヶ谷キャンパスにいます</span></div>
             <div class="tt-dash" id="tt-week-changes" hidden></div>
@@ -6803,7 +6804,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
       
     </div>
 
-    <script>window.__ONDEMAND = {};</script>
+    <script>window.__ONDEMAND = {"30001":"spring,autumn","30002":"spring,autumn","30004":"spring,autumn","31001":"spring,autumn","31002":"spring,autumn","31003":"spring,autumn","33001":"spring,autumn","33002":"spring,autumn","33003":"spring,autumn","33004":"spring,autumn","33005":"spring,autumn","34001":"spring,autumn","34002":"spring,autumn","35001":"spring,autumn","35004":"spring,autumn","36001":"spring,autumn","36002":"spring,autumn","36003":"spring,autumn","36004":"spring,autumn","37001":"spring,autumn","37002":"spring,autumn","37003":"spring,autumn","38004":"spring,autumn","38007":"spring,autumn","38008":"spring,autumn","39001":"spring,autumn","39002":"spring,autumn","40003":"spring,autumn","40006":"spring,autumn","41001":"spring,autumn","41002":"spring,autumn","41003":"spring,autumn","43001":"spring,autumn","45001":"spring,autumn","45002":"spring,autumn","45003":"spring,autumn","46001":"spring,autumn","46002":"spring,autumn","46003":"spring,autumn","46004":"spring,autumn","47001":"spring,autumn","48001":"spring,autumn","48002":"spring,autumn","48003":"spring,autumn","48004":"spring,autumn","50001":"spring,autumn","50002":"spring,autumn","50003":"spring,autumn","50004":"spring,autumn","50005":"spring,autumn","50008":"spring,autumn","50012":"spring,autumn","50013":"spring,autumn","50015":"spring,autumn","50016":"spring,autumn","50018":"spring,autumn","50022":"spring,autumn","50024":"spring,autumn","50026":"spring,autumn","50027":"spring,autumn","50029":"spring,autumn","50030":"spring,autumn","50031":"spring,autumn","50034":"spring,autumn","50037":"spring,autumn","50039":"spring,autumn","50041":"spring,autumn","50047":"spring,autumn","50050":"spring,autumn","50052":"spring,autumn","50056":"spring,autumn","50062":"spring,autumn","50063":"spring,autumn","50064":"spring,autumn","50065":"spring,autumn","50066":"spring,autumn","50068":"spring,autumn","50070":"spring,autumn","50072":"spring,autumn","50076":"spring,autumn","50077":"spring,autumn","50078":"spring,autumn","50080":"spring,autumn","50082":"spring,autumn","50083":"spring,autumn","50085":"spring,autumn","50086":"spring,autumn","50087":"spring,autumn","50088":"spring,autumn","50089":"spring,autumn","50090":"spring,autumn","50091":"spring,autumn","50092":"spring,autumn","50093":"spring,autumn","50094":"spring,autumn","50096":"spring,autumn","50097":"spring,autumn","50098":"spring,autumn","50099":"spring,autumn","50101":"spring,autumn","50103":"spring,autumn","50105":"spring,autumn","50106":"spring,autumn","50107":"spring,autumn","50108":"spring,autumn","50109":"spring,autumn","50110":"spring,autumn","60001":"spring,autumn","60002":"spring,autumn","60003":"spring,autumn","60004":"spring,autumn","60005":"spring,autumn","60006":"spring,autumn","60008":"spring,autumn","60009":"spring,autumn","60010":"spring,autumn","60011":"spring,autumn","60015":"spring,autumn","60018":"spring,autumn","60019":"spring,autumn","60021":"spring,autumn","60025":"spring,autumn","60027":"spring,autumn","60028":"spring,autumn","60029":"spring,autumn","60031":"spring,autumn","60033":"spring,autumn","60036":"spring,autumn","60039":"spring,autumn","60041":"spring,autumn","60047":"spring,autumn","60050":"spring,autumn","60053":"spring,autumn","60055":"spring,autumn","60057":"spring,autumn","60061":"spring,autumn","60067":"spring,autumn","60068":"spring,autumn","60069":"spring,autumn","60070":"spring,autumn","60071":"spring,autumn","60073":"spring,autumn","60077":"spring,autumn","60078":"spring,autumn","60080":"spring,autumn","60082":"spring,autumn","60084":"spring,autumn","60086":"spring,autumn","60087":"spring,autumn","60089":"spring,autumn","60091":"spring,autumn","60093":"spring,autumn","60094":"spring,autumn","60096":"spring,autumn","60097":"spring,autumn","60098":"spring,autumn","60099":"spring,autumn","60100":"spring,autumn","60101":"spring,autumn","60102":"spring,autumn","60103":"spring,autumn","60104":"spring,autumn","60105":"spring,autumn","60107":"spring,autumn","60108":"spring,autumn","60109":"spring,autumn","60110":"spring,autumn","60111":"spring,autumn","60112":"spring,autumn","60113":"spring,autumn","60114":"spring,autumn","60115":"spring,autumn","60116":"spring,autumn","91001":"spring,autumn","91002":"spring,autumn","91003":"spring,autumn","91004":"spring,autumn","91005":"spring,autumn","A0043":"spring","A0089":"spring","A0124":"autumn","A0197":"spring","A0521":"autumn","A3805":"spring","A4314":"autumn","A4359":"spring","A4369":"spring","A4370":"autumn","A4381":"spring","A4382":"autumn","A4407":"spring","A4408":"autumn","A4421":"spring","A4422":"autumn","A4423":"spring","A4424":"autumn","A4431":"spring","A4432":"autumn","A4433":"spring","A4434":"autumn","A4443":"spring","A4444":"autumn","A4459":"spring","A4460":"autumn","A4467":"spring","A4468":"autumn","A4471":"spring","A4472":"autumn","A4475":"spring","A4476":"autumn","A4477":"spring","A4478":"autumn","A4487":"spring","A4488":"autumn","A4539":"autumn","A5381":"spring,autumn","A5382":"spring,autumn","A5536":"autumn","A6650":"spring","A6651":"autumn","A6652":"spring","A6653":"autumn","A9005":"autumn","A9057":"spring","A9069":"autumn","A9078":"spring","A9238":"spring","A9800":"spring","A9801":"autumn","A9802":"spring","A9803":"autumn","A9804":"spring","A9805":"spring,autumn","A9806":"spring","A9807":"autumn","A9871":"autumn","C0222":"spring","C0223":"autumn","C0854":"autumn","C0962":"spring","C1055":"autumn","C3504":"spring","C3509":"spring","C5709":"spring","C5710":"autumn","H3103":"autumn","H3104":"spring","H3820":"spring","H3821":"spring","H3822":"spring","H3823":"spring","H3824":"spring","H3825":"autumn","H3826":"autumn","H3827":"autumn","H3828":"autumn","H3829":"autumn","H3830":"spring","H3831":"spring","H3832":"spring","H3834":"spring","H3835":"autumn","H3836":"autumn","H3837":"autumn","H3839":"autumn","H3840":"spring","H3841":"spring","H3845":"autumn","H3846":"autumn","H3849":"autumn","H6511":"spring","H7006":"spring","J0307":"autumn","J0308":"spring","J0310":"spring","J0439":"autumn","J0447":"autumn","J0448":"autumn","J0449":"autumn","J0501":"spring","J0504":"autumn","J0505":"autumn","J0508":"spring","J0510":"spring","J0526":"spring","J0528":"autumn","J0552":"spring","J0557":"autumn","J3001":"autumn","K5176":"autumn","K5251":"spring","K5252":"autumn","K5357":"spring","K5358":"autumn","K6046":"spring","K6048":"autumn","K6067":"spring","K6069":"autumn","K6150":"spring","K6151":"autumn","K6155":"spring","K6157":"autumn","K6233":"spring","K6234":"autumn","K6326":"spring","K6327":"autumn","K6611":"spring","K6612":"autumn","K6617":"spring","K6618":"autumn","K6679":"spring","K6680":"autumn","K6709":"spring","K6710":"autumn","K6721":"spring","K6722":"autumn","K6784":"spring","K6785":"autumn","K6790":"spring","K6791":"autumn","M1770":"spring","M5229":"spring,autumn","Q2031":"spring","Q2032":"autumn","Q2033":"spring","Q2034":"autumn","Q6111":"spring","Q6112":"autumn","R0701":"spring","R0702":"autumn","R0743":"spring","R0744":"autumn","R1054":"spring","R1055":"autumn","R1066":"spring","R1067":"autumn","R2029":"spring","R2030":"autumn","R2411":"spring","R2412":"autumn","R8307":"spring","R8308":"autumn","S1014":"autumn","W0134":"autumn","W3003":"spring","W3004":"autumn","X1911":"autumn"};</script>
     <script src="courses-light.js"></script>
     <script>
       /* ---------- 管理者バッジ（第32弾） ----------
@@ -6871,7 +6872,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
          既存のオンデマンド行（courseAt(di,7) / slotText / __ttOccupied の
          period===7 分岐）にそのまま乗せる。元のレコードとカタログデータ
          （courses-light.js / courses-rich-*.js）には一切触らない。 */
-      function isOnDemandRec(c){ return !!c && (window.__ONDEMAND || {})[c.code] === c.term; }
+      function isOnDemandRec(c){ if (!c) return false; var __odv = (window.__ONDEMAND || {})[c.code]; return !!__odv && ("," + __odv + ",").indexOf("," + c.term + ",") >= 0; }
       (function(){
         var clones = [];
         COURSES.forEach(function(c){
@@ -6967,7 +6968,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
       function ekey(c){ return c.code + "|" + c.day + "|" + c.period; }
       function isPlaced(c){ return !!PLACED[ekey(c)]; }
       function placeEntry(c){ PLACED[ekey(c)] = true; if (IN_TT.indexOf(c.code) < 0) IN_TT.push(c.code); saveInTt(); }
-      function placeCourseAll(c){ var sq = ++placeSeq; COURSES.forEach(function(x){ if (x.code === c.code && x.term === c.term && !x.odVirtual){ PLACED[ekey(x)] = true; PLACESEQ[ekey(x)] = sq; } }); if (IN_TT.indexOf(c.code) < 0) IN_TT.push(c.code); saveInTt(); }
+      function placeCourseAll(c){ var sq = ++placeSeq; COURSES.forEach(function(x){ if (x.code === c.code && x.term === c.term && !x.odVirtual){ PLACED[ekey(x)] = true; PLACESEQ[ekey(x)] = sq; } }); var __hasSlot = COURSES.some(function(x){ return x.code === c.code && x.term === c.term && !x.odVirtual && x.day >= 0 && x.period >= 1; }); if (!__hasSlot && typeof isOnDemandRec === "function" && isOnDemandRec(c)) COURSES.forEach(function(x){ if (x.code === c.code && x.term === c.term && x.odVirtual){ PLACED[ekey(x)] = true; PLACESEQ[ekey(x)] = sq; } }); if (IN_TT.indexOf(c.code) < 0) IN_TT.push(c.code); saveInTt(); }
       function unplaceCourseAll(code){ COURSES.forEach(function(x){ if (x.code === code){ delete PLACED[ekey(x)]; delete PLACESEQ[ekey(x)]; } }); var i = IN_TT.indexOf(code); if (i >= 0) IN_TT.splice(i, 1); saveInTt(); } function coursePlaced(code){ return COURSES.some(function(x){ return x.code === code && PLACED[ekey(x)]; }); }
       COURSES.forEach(function(c){ if (IN_TT.indexOf(c.code) >= 0 && !c.odVirtual) PLACED[ekey(c)] = true; });
       window.__ttSetSem = function(t){ TT_TERM = t; renderTT(); renderCreditsBar(); renderTwin(); renderSyl(); renderNextStrip(); notifyRgTt(); };
@@ -8155,6 +8156,21 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
       }
       function renderTT(){
         renderTtDash();
+        /* 週表示（2026-12-07）：今週が学期の第何週かを時間割上部に出す。
+           週数は curWeekFor（学期の授業開始日を第1週の起点とする既存の模型）で数える。
+           日付範囲は時間割が表示している今週の月–土（dateStrForWeekday 基準）。 */
+        var wbEl = document.getElementById("tt-weekbar");
+        if (wbEl){
+          if (TT_TERM && TERM_STARTS[TT_TERM]){
+            var wbWk = curWeekFor(TT_TERM);
+            var wbMon = parseDateStr(dateStrForWeekday(0, 0));
+            var wbEnd = parseDateStr(dateStrForWeekday(TT_SHOW_SAT ? 5 : 4, 0));
+            wbEl.innerHTML = '<span class="tt-week-pill">第' + wbWk + '週</span><span class="tt-week-dates">' + (wbMon.getMonth() + 1) + '/' + wbMon.getDate() + '（' + DAYS[0] + '）–' + (wbEnd.getMonth() + 1) + '/' + wbEnd.getDate() + '（' + DAYS[TT_SHOW_SAT ? 5 : 4] + '）</span>';
+            wbEl.hidden = false;
+          } else {
+            wbEl.hidden = true;
+          }
+        }
         var g = document.getElementById("tt-grid");
         var nowP = periodNow();
         /* 行構成は表示設定に追従させる。グリッド全体の高さは CSS のまま
@@ -8340,44 +8356,73 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
       function parseRoomToken(tok){
         var s = String(tok || "");
         s = s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
-        s = s.replace(/[‐－―ー]/g, "-").replace(/\s+/g, "");
+        /* (bx) 長音「ー」は母音（コート/ゲート）なので区切り文字にしない。英字と数字の間のものだけ区切りとみなす（市Yー603）。 */
+        s = s.replace(/[‐－―]/g, "-").replace(/([A-Za-z])ー(?=\d)/g, "$1-").replace(/\s+/g, "");
         s = s.replace(/（[^）]*）$/, "").replace(/\([^)]*\)$/, "");
         if (!s) return null;
         var m;
         function mk(key, campus, label, floor, room){ return { key:key, campus:campus, token:tok, floor:(floor == null ? null : floor), room:(room || ""), label:label }; }
+        /* (bx) 0始まりの3桁は階を断定しない（上智 #350 と同じ扱い。floor 値は 0 のまま、表示だけ「0階」を出さない） */
+        function fl3(d){ var f = parseInt(d.charAt(0), 10); return f === 0 ? "" : f + "階 "; }
         /* 市ヶ谷 (公式施設案内の教室コード) */
-        if ((m = s.match(/^(?:市)?BT-?(\d{4})$/))) { var f5 = parseInt(m[1].slice(0, 2), 10); return mk("5", "ichigaya", "ボアソナード・タワー " + f5 + "階 " + m[1] + "教室", f5, m[1]); }
-        if ((m = s.match(/^(?:市)?Y-?Y?(\d{3})$/))) { var f1 = parseInt(m[1].charAt(0), 10); return mk("1", "ichigaya", "大内山校舎 " + f1 + "階 Y" + m[1] + "教室", f1, m[1]); }
-        if ((m = s.match(/^(?:市)?(?:富士)?-?F(\d{3})$/))) { var f7 = parseInt(m[1].charAt(0), 10); return mk("7", "ichigaya", "富士見坂校舎 " + f7 + "階 F" + m[1] + "教室", f7, m[1]); }
-        if ((m = s.match(/^(?:市)?(?:外濠)?-?S(\d{3})$/))) { var f4 = parseInt(m[1].charAt(0), 10); return mk("4", "ichigaya", "外濠校舎 " + f4 + "階 S" + m[1] + "教室", f4, m[1]); }
-        if ((m = s.match(/^(?:市)?G-?G?(\d{3})$/))) { var f2 = parseInt(m[1].charAt(0), 10); return mk("2", "ichigaya", "富士見ゲート " + f2 + "階 G" + m[1] + "教室", f2, m[1]); }
-        if ((m = s.match(/^(?:市)?院(?:棟)?-?(\d{3})$/))) { var f12 = parseInt(m[1].charAt(0), 10); return mk("12", "ichigaya", "大学院棟 " + f12 + "階 " + m[1] + "教室", f12, m[1]); }
-        if ((m = s.match(/^新見附-?A(\d{3})$/))) { var f11 = parseInt(m[1].charAt(0), 10); return mk("11", "ichigaya", "新見附校舎 " + f11 + "階 A" + m[1] + "教室", f11, m[1]); }
-        if ((m = s.match(/^(?:市)?新一(?:口坂校舎)?-?(\d{3})$/))) { var f14 = parseInt(m[1].charAt(0), 10); return mk("14", "ichigaya", "新一口坂校舎 " + f14 + "階 " + m[1] + "教室", f14, m[1]); }
-        if ((m = s.match(/^T(\d{3})$/))) { var f9 = parseInt(m[1].charAt(0), 10); return mk("9", "ichigaya", "市ケ谷田町校舎 " + f9 + "階 T" + m[1] + "教室", f9, m[1]); }
-        if ((m = s.match(/^L(\d{3})$/))) { var f13 = parseInt(m[1].charAt(0), 10); return mk("13", "ichigaya", "法科大学院棟 " + f13 + "階 L" + m[1] + "教室", f13, m[1]); }
-        if ((m = s.match(/^80年館-?(\d{3})$/))) { return mk("3", "ichigaya", "80年館（市ケ谷図書館） " + m[1] + "教室", null, m[1]); }
+        if ((m = s.match(/^(?:市)?BT-?(\d{4})([A-Za-z]{1,2})?$/))) { var f5 = parseInt(m[1].slice(0, 2), 10); return mk("5", "ichigaya", "ボアソナード・タワー " + f5 + "階 " + m[1] + "教室" + (m[2] || ""), f5, m[1]); }
+        /* (bx) ボアソナード・タワーの名称教室（BT15F史学科資料室、BT-情実習C、BT-情報実習室G など） */
+        if ((m = s.match(/^(?:市)?BT-?(\d{1,2})F(.+)$/))) { return mk("5", "ichigaya", "ボアソナード・タワー " + m[1] + "階 " + m[2], parseInt(m[1], 10), ""); }
+        if ((m = s.match(/^(?:市)?BT-?(\d{1,2})階(.+)$/))) { return mk("5", "ichigaya", "ボアソナード・タワー " + m[1] + "階 " + m[2], parseInt(m[1], 10), ""); }
+        if ((m = s.match(/^(?:市)?BT-(.+)$/))) { return mk("5", "ichigaya", "ボアソナード・タワー " + m[1], null, ""); }
+        /* (bx) 史学科資料室はボアソナード・タワー15階（BT15F表記と同一の部屋） */
+        if (/史学科資料室/.test(s)) { return mk("5", "ichigaya", "ボアソナード・タワー 15階 史学科資料室・整理室", 15, ""); }
+        if ((m = s.match(/^(?:市)?Y-?Y?(\d{3})([A-C])?$/))) { var f1 = parseInt(m[1].charAt(0), 10); return mk("1", "ichigaya", "大内山校舎 " + fl3(m[1]) + "Y" + m[1] + "教室" + (m[2] || ""), f1, m[1]); }
+        if ((m = s.match(/^(?:市)?(?:富士)?-?F(\d{3})([A-C])?$/))) { var f7 = parseInt(m[1].charAt(0), 10); return mk("7", "ichigaya", "富士見坂校舎 " + fl3(m[1]) + "F" + m[1] + "教室" + (m[2] || ""), f7, m[1]); }
+        /* (bx) 富士見坂校舎の名称教室（富士見坂校舎1F遠隔 など） */
+        if ((m = s.match(/^富士見坂校舎?-?F(\d{3})([A-C])?$/))) { return mk("7", "ichigaya", "富士見坂校舎 " + fl3(m[1]) + "F" + m[1] + "教室" + (m[2] || ""), parseInt(m[1].charAt(0), 10), m[1]); }
+        if ((m = s.match(/^(?:市)?富士(?!見坂)-?(?=.*[一-鿐ぁ-んァ-ヶ])(.+)$/))) { return mk("7", "ichigaya", "富士見坂校舎 " + m[1], null, ""); }
+        if (/^富士見坂/.test(s)) { return mk("7", "ichigaya", s.replace(/^富士見坂校舎/, "富士見坂校舎 "), null, ""); }
+        if ((m = s.match(/^(?:市)?(?:外濠)?-?S(\d{3})([A-C])?$/))) { var f4 = parseInt(m[1].charAt(0), 10); return mk("4", "ichigaya", "外濠校舎 " + fl3(m[1]) + "S" + m[1] + "教室" + (m[2] || ""), f4, m[1]); }
+        if ((m = s.match(/^(?:市)?G-?G?(\d{3})([A-C])?$/))) { var f2 = parseInt(m[1].charAt(0), 10); return mk("2", "ichigaya", "富士見ゲート " + fl3(m[1]) + "G" + m[1] + "教室" + (m[2] || ""), f2, m[1]); }
+        /* (bx) 富士見ゲートの名称教室（市G‐情報実習室G など。ラテン文字だけの名称は対象外） */
+        if ((m = s.match(/^(?:市)?G-(?=.*[一-鿐ぁ-んァ-ヶ])(.+)$/))) { return mk("2", "ichigaya", "富士見ゲート " + m[1], null, ""); }
+        if ((m = s.match(/^(?:市)?院(?:棟)?-?(\d{3})([A-C])?$/))) { var f12 = parseInt(m[1].charAt(0), 10); return mk("12", "ichigaya", "大学院棟 " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), f12, m[1]); }
+        if ((m = s.match(/^新見附-?A(\d{3})([A-C])?$/))) { var f11 = parseInt(m[1].charAt(0), 10); return mk("11", "ichigaya", "新見附校舎 " + fl3(m[1]) + "A" + m[1] + "教室" + (m[2] || ""), f11, m[1]); }
+        if ((m = s.match(/^(?:市)?新一(?:口坂校舎)?-?(\d{3})([A-C])?$/))) { var f14 = parseInt(m[1].charAt(0), 10); return mk("14", "ichigaya", "新一口坂校舎 " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), f14, m[1]); }
+        if ((m = s.match(/^T(\d{3})([A-C])?$/))) { var f9 = parseInt(m[1].charAt(0), 10); return mk("9", "ichigaya", "市ケ谷田町校舎 " + fl3(m[1]) + "T" + m[1] + "教室" + (m[2] || ""), f9, m[1]); }
+        if ((m = s.match(/^L(\d{3})([A-C])?$/))) { var f13 = parseInt(m[1].charAt(0), 10); return mk("13", "ichigaya", "法科大学院棟 " + fl3(m[1]) + "L" + m[1] + "教室" + (m[2] || ""), f13, m[1]); }
+        if ((m = s.match(/^80年館-?(\d{3})([A-C])?$/))) { return mk("3", "ichigaya", "80年館（市ケ谷図書館） " + m[1] + "教室" + (m[2] || ""), null, m[1]); }
         if (/市体/.test(s)) { return mk("8", "ichigaya", "市ケ谷総合体育館", null, ""); }
-        if ((m = s.match(/^八重洲-?Y?(\d{3})$/))) { return mk("10", "ichigaya", "連帯社会研究交流センター " + m[1] + "教室", null, m[1]); }
+        if ((m = s.match(/^八重洲-?Y?(\d{3})([A-C])?$/))) { return mk("10", "ichigaya", "連帯社会研究交流センター " + m[1] + "教室" + (m[2] || ""), null, m[1]); }
         /* 多摩 (公式マップ凡例の棟対応。キーは棟番号 t1〜t25。
            学部棟グループ: tKEI=経済学部棟(8〜10号館) / tSHA=社会学部棟(4・5号館) / tGYM=体育施設(14・15号館)) */
-        if ((m = s.match(/^(?:多)?経済(?:学部棟)?-?(\d{3})$/))) { var fk = parseInt(m[1].charAt(0), 10); return mk("tKEI", "mejiro", "経済学部棟（8〜10号館） " + fk + "階 " + m[1] + "教室", fk, m[1]); }
+        if ((m = s.match(/^(?:多)?経済(?:学部棟)?-?(\d{3})([A-C])?$/))) { var fk = parseInt(m[1].charAt(0), 10); return mk("tKEI", "mejiro", "経済学部棟（8〜10号館） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), fk, m[1]); }
+        /* (bx) 経済学部棟の略称（経117 など） */
+        if ((m = s.match(/^(?:多)?経-?(\d{3})([A-C])?$/))) { return mk("tKEI", "mejiro", "経済学部棟（8〜10号館） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), parseInt(m[1].charAt(0), 10), m[1]); }
         if (/^(?:多)?経済/.test(s)) { return mk("tKEI", "mejiro", "経済学部棟（8〜10号館）", null, ""); }
-        if ((m = s.match(/^(?:多)?(?:社会|社)-?(\d{3})$/))) { var fs = parseInt(m[1].charAt(0), 10); return mk("tSHA", "mejiro", "社会学部棟（4・5号館） " + fs + "階 " + m[1] + "教室", fs, m[1]); }
-        if ((m = s.match(/^(?:多)?現福-?(\d{3})$/))) { var fg = parseInt(m[1].charAt(0), 10); return mk("t17", "mejiro", "17号館（現代福祉学部棟） " + fg + "階 " + m[1] + "教室", fg, m[1]); }
+        if ((m = s.match(/^(?:多)?(?:社会|社)-?(\d{3})([A-C])?$/))) { var fs = parseInt(m[1].charAt(0), 10); return mk("tSHA", "mejiro", "社会学部棟（4・5号館） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), fs, m[1]); }
+        if ((m = s.match(/^(?:多)?現福-?(\d{3})([A-C])?$/))) { var fg = parseInt(m[1].charAt(0), 10); return mk("t17", "mejiro", "17号館（現代福祉学部棟） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), fg, m[1]); }
         if ((m = s.match(/^(?:多)?現福-?(.+)$/))) { return mk("t17", "mejiro", "17号館（現代福祉学部棟） " + m[1], null, ""); }
-        if ((m = s.match(/^健(\d{3})$/))) { var fh = parseInt(m[1].charAt(0), 10); return mk("t18", "mejiro", "18号館（スポーツ健康学部棟） " + fh + "階 " + m[1] + "教室", fh, m[1]); }
+        if ((m = s.match(/^健(\d{3})([A-C])?$/))) { var fh = parseInt(m[1].charAt(0), 10); return mk("t18", "mejiro", "18号館（スポーツ健康学部棟） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), fh, m[1]); }
+        /* (bx) スポーツ健康学部棟の正式名称表記（スポーツ健康学部棟204講義室） */
+        if ((m = s.match(/^スポーツ健康学部棟-?(\d{3})([A-C])?/))) { return mk("t18", "mejiro", "18号館（スポーツ健康学部棟） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), parseInt(m[1].charAt(0), 10), m[1]); }
         if (/^健フットサルコート/.test(s)) { return mk("t18", "mejiro", "18号館（スポーツ健康学部棟） フットサルコート", null, ""); }
         if (/^(?:多)?総体/.test(s) || /^総合体育館/.test(s)) { return mk("t14", "mejiro", "14号館（総合体育館）", null, ""); }
         if (/^体育棟/.test(s)) { return mk("t15", "mejiro", "15号館（体育棟）", null, ""); }
         if (/^多摩体育施設/.test(s)) { return mk("tGYM", "mejiro", "体育施設（14号館・15号館）", null, ""); }
-        if ((m = s.match(/^(?:多)?大B-?B?(\d{3})$/))) { var fd = parseInt(m[1].charAt(0), 10); return mk("t7", "mejiro", "7号館（大教室B棟） " + fd + "階 " + m[1] + "教室", fd, m[1]); }
+        if ((m = s.match(/^(?:多)?大B-?B?(\d{3})([A-C])?$/))) { var fd = parseInt(m[1].charAt(0), 10); return mk("t7", "mejiro", "7号館（大教室B棟） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), fd, m[1]); }
+        /* (bx) 大教室B棟の略称（B301 など。多摩の社会・現福系科目で使用） */
+        if ((m = s.match(/^B(\d{3})([A-C])?$/))) { return mk("t7", "mejiro", "7号館（大教室B棟） " + fl3(m[1]) + m[1] + "教室" + (m[2] || ""), parseInt(m[1].charAt(0), 10), m[1]); }
         if (/^総合棟/.test(s) || /^(?:多)?総合-/.test(s)) { return mk("t1", "mejiro", "1号館（総合棟）", null, ""); }
         if (/^研究実験棟/.test(s)) { return mk("t12", "mejiro", "12号館（研究・実験棟）", null, ""); }
         /* 小金井 (公式凡例の番号対応: 西館=2 / 南館=3 / 管理棟=5 / 北館=6 / 東館=8 / 中央館=11) */
-        if ((m = s.match(/^(?:小)?西館-?W(\d{3})/))) { var fw = parseInt(m[1].charAt(0), 10); return mk("k2", "koganei", "西館（小金井） " + fw + "階 W" + m[1] + "教室", fw, m[1]); }
-        if ((m = s.match(/^(?:小)?東館-?E(\d{3})/))) { var fe = parseInt(m[1].charAt(0), 10); return mk("k8", "koganei", "東館（小金井） " + fe + "階 E" + m[1] + "教室", fe, m[1]); }
-        if ((m = s.match(/^中央館-?C(\d{3})/))) { var fc = parseInt(m[1].charAt(0), 10); return mk("k11", "koganei", "中央館（小金井） " + fc + "階 C" + m[1] + "教室", fc, m[1]); }
+        if ((m = s.match(/^(?:小)?西館-?W(\d{3})([A-C])?/))) { var fw = parseInt(m[1].charAt(0), 10); return mk("k2", "koganei", "西館（小金井） " + fl3(m[1]) + "W" + m[1] + "教室" + (m[2] || ""), fw, m[1]); }
+        if ((m = s.match(/^(?:小)?東館-?E(\d{3})([A-C])?/))) { var fe = parseInt(m[1].charAt(0), 10); return mk("k8", "koganei", "東館（小金井） " + fl3(m[1]) + "E" + m[1] + "教室" + (m[2] || ""), fe, m[1]); }
+        if ((m = s.match(/^中央館-?C(\d{3})([A-C])?/))) { var fc = parseInt(m[1].charAt(0), 10); return mk("k11", "koganei", "中央館（小金井） " + fl3(m[1]) + "C" + m[1] + "教室" + (m[2] || ""), fc, m[1]); }
+        /* (bx) 小金井の棟名なし表記（公式凡例どおり E=東館 / W=西館 / C=中央館） */
+        if ((m = s.match(/^E(\d{3})([A-C])?$/))) { var fe2 = parseInt(m[1].charAt(0), 10); return mk("k8", "koganei", "東館（小金井） " + fl3(m[1]) + "E" + m[1] + "教室" + (m[2] || ""), fe2, m[1]); }
+        if ((m = s.match(/^W(\d{3})([A-C])?$/))) { var fw2 = parseInt(m[1].charAt(0), 10); return mk("k2", "koganei", "西館（小金井） " + fl3(m[1]) + "W" + m[1] + "教室" + (m[2] || ""), fw2, m[1]); }
+        if ((m = s.match(/^C(\d{3})([A-C])?$/))) { var fc2 = parseInt(m[1].charAt(0), 10); return mk("k11", "koganei", "中央館（小金井） " + fl3(m[1]) + "C" + m[1] + "教室" + (m[2] || ""), fc2, m[1]); }
+        /* (bx) 小金井の「棟名N階＋コード」表記（西館6階W601 など） */
+        if ((m = s.match(/^(?:小)?西館(\d)階-?W(\d{3})([A-C])?$/))) { return mk("k2", "koganei", "西館（小金井） " + m[1] + "階 W" + m[2] + "教室" + (m[3] || ""), parseInt(m[1], 10), m[2]); }
+        if ((m = s.match(/^(?:小)?東館(\d)階-?E(\d{3})([A-C])?$/))) { return mk("k8", "koganei", "東館（小金井） " + m[1] + "階 E" + m[2] + "教室" + (m[3] || ""), parseInt(m[1], 10), m[2]); }
+        if ((m = s.match(/^中央館(\d)階-?C(\d{3})([A-C])?$/))) { return mk("k11", "koganei", "中央館（小金井） " + m[1] + "階 C" + m[2] + "教室" + (m[3] || ""), parseInt(m[1], 10), m[2]); }
         if (/西館/.test(s)) { return mk("k2", "koganei", "西館（小金井）", null, ""); }
         if (/東館/.test(s)) { return mk("k8", "koganei", "東館（小金井）", null, ""); }
         if (/北館/.test(s)) { return mk("k6", "koganei", "北館（小金井）", null, ""); }
@@ -8390,7 +8435,8 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
          in the syllabus note (グループ別に教室が分かれる科目では、シラバスの備考に複数の教室が書かれる). */
       function roomsOfCourse(c, effRoom){
         var seen = {}, out = [];
-        function push(tok){ var p = parseRoomToken(tok); if (p && !seen[p.token]){ seen[p.token] = 1; out.push(p); } }
+        /* (bx) 同じ部屋は表記ゆれがあっても1件にまとめる（例：「S505（※10/13のみS406）」の S505 は分割トークンと埋め込み抽出で二重に出るため、建物＋部屋番号で重複排除） */
+        function push(tok){ var p = parseRoomToken(tok); if (!p) return; var dk = p.room ? ("R|" + p.key + "|" + p.room) : ("T|" + p.token); if (seen[dk]) return; seen[dk] = 1; out.push(p); }
         var effToks = String(effRoom || "").split(/[\s／\/、,]+/);
         effToks.forEach(push);
         /* When this week's room was changed, the syllabus room is replaced —
@@ -8399,8 +8445,34 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         var roomToks = String(c.room || "").split(/[\s／\/、,]+/);
         if (roomToks[0] === effToks[0]) roomToks.forEach(push);
         if (c.note && c.note.indexOf("教室") >= 0){
-          (c.note.match(/(BT-?\d{4}|[YSFG]\d{3}|経済\d{3}|社\d{3}|健\d{3}|現福-?\d{3}|大B-?\d{3})/g) || []).forEach(push);
+          (String(c.note).replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).match(/(BT-?\d{4}[A-Za-z]{0,2}|[YSFG]\d{3}[A-C]?|経済\d{3}[A-C]?|社\d{3}[A-C]?|健\d{3}[A-C]?|現福-?\d{3}[A-C]?|大B-?B?\d{3}[A-C]?|B\d{3}[A-C]?|経\d{3}[A-C]?|[WEC]\d{3}[A-C]?)/g) || []).forEach(push);
         }
+        /* (bx) 教室欄の文章・括弧内に埋め込まれた教室番号も拾う（例：「S505（※10/13のみS406）」「4時限：市Y‐Y403、5時限：市Y‐Y505」「小西館‐演習室1（地下1階 W002）」） */
+        (function(){
+          var rtxt = String(c.room || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+          var beforeLen = out.length;
+          /* (bx) 地下教室（小西館‐演習室1（地下1階 W002）→ 西館 地下1階 W002教室） */
+          var bm = rtxt.match(/地下(\d)階\s*([WEC])(\d{3})/);
+          if (bm){
+            var bmap = { W:["k2", "西館（小金井）"], E:["k8", "東館（小金井）"], C:["k11", "中央館（小金井）"] };
+            var bb = bmap[bm[2]];
+            var bp = { key:bb[0], campus:"koganei", token:bm[2] + bm[3], floor:-parseInt(bm[1], 10), room:bm[3], label:bb[1] + " 地下" + bm[1] + "階 " + bm[2] + bm[3] + "教室" };
+            var bdk = "R|" + bp.key + "|" + bp.room;
+            for (var bi = 0; bi < out.length; bi++){ if (out[bi].key === bp.key && out[bi].room === bp.room){ out.splice(bi, 1); break; } }
+            if (!seen[bdk]){ seen[bdk] = 1; out.push(bp); }
+          }
+          (rtxt.match(/(BT-?\d{4}[A-Za-z]{0,2}|[YSFG]\d{3}[A-C]?|経済\d{3}[A-C]?|社\d{3}[A-C]?|健\d{3}[A-C]?|現福-?\d{3}[A-C]?|大B-?B?\d{3}[A-C]?|B\d{3}[A-C]?|経\d{3}[A-C]?|[WEC]\d{3}[A-C]?)/g) || []).forEach(push);
+          /* 同じ教室欄から具体的な部屋が見つかった場合、その欄の分割で入った建物のみの表示は外す（地図の対象が具体的な部屋になる） */
+          var rnorm = rtxt.replace(/\s+/g, "").replace(/[‐－―]/g, "-").replace(/（/g, "(").replace(/）/g, ")");
+          for (var ai = beforeLen; ai < out.length; ai++){
+            if (!out[ai].room) continue;
+            for (var gi = 0; gi < beforeLen; gi++){
+              if (!out[gi] || out[gi].room || out[gi].key !== out[ai].key) continue;
+              var gtok = String(out[gi].token || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).replace(/[‐－―]/g, "-").replace(/\s+/g, "").replace(/（/g, "(").replace(/）/g, ")");
+              if (gtok && rnorm.indexOf(gtok) >= 0){ out.splice(gi, 1); beforeLen--; gi--; }
+            }
+          }
+        })();
         return out;
       }
       var mapCtx = null; /* {code, rooms:[parsed…]} */
@@ -9123,9 +9195,49 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         var SESS_LABEL = { a:"出席", l:"遅刻", x:"欠席", c:"休講" };
         var planHtml = (function(){
           var items = planItems(c);
+          var sessTotal = items.filter(function(x){ return x.kind === "s"; }).length;
           var slotsN = offeringSlots(c).length;
           var wkNow = curWeekFor(c.term);
           var ord = -1; var curPart = null; /* #309の部見出し分離をチームのplanItems描画へ移植（2026-12-06 15:40のチーム同期で planPartSplit 呼び出しが落ちたため復旧。plan-metaにp分類が無い科目は回の文言から部を見出しとして抜き出す）。 */
+          /* 今週の回の判定（2026-12-07）：週番号＝回数とは決め打ちせず、学期開始日・
+             その授業の曜日・全学休講日（NO_CLASS_DATES）と冬季休業を除いて、実際に
+             開催される回／週を数える（meetingDate / isClassDay が出席モデルと同じ模型）。
+             ・回ごとの計画（1曜限、または sessTotal>16 の複数曜限）：meetingDate(mi) が
+               curWeekFor の今週に入る回だけを今週とする。
+             ・複数曜限で週テーマ型の計画（sessTotal<=16）：その授業が実際にあった週を
+               学期初めから数え、今週が開催週ならその序数の回を今週とする。丸ごと
+               休講になった週（例：月・水とも全学休講の週）は数えない。
+             ・曜限が無い科目や、今週の開催が無い週には付けない。 */
+          var __wkSlots = offeringSlots(c);
+          var __wkBase = TERM_STARTS[c.term] ? parseDateStr(TERM_STARTS[c.term]) : null;
+          var __themeMi = -1;
+          if (__wkSlots.length >= 2 && sessTotal > 0 && sessTotal <= 16 && __wkBase){
+            var __baseDow = (__wkBase.getDay() + 6) % 7;
+            var __meetWeeks = 0;
+            for (var __w = 1; __w <= wkNow; __w++){
+              var __has = false;
+              for (var __si = 0; __si < __wkSlots.length; __si++){
+                var __off = (__wkSlots[__si].day - __baseDow + 7) % 7;
+                var __d = new Date(__wkBase.getFullYear(), __wkBase.getMonth(), __wkBase.getDate() + (__w - 1) * 7 + __off);
+                if (isClassDay(__d)){ __has = true; break; }
+              }
+              if (__has){ __meetWeeks++; if (__w === wkNow) __themeMi = __meetWeeks - 1; }
+            }
+          }
+          function __weekCur(mi){
+            if (!__wkSlots.length || !__wkBase) return false;
+            if (__themeMi >= 0 || (__wkSlots.length >= 2 && sessTotal > 0 && sessTotal <= 16)) return mi === __themeMi;
+            /* (bv) 計画の項目数が実際の開催回数より少ない複数曜限科目（例：週3コマで計画28項目）では、
+     meetingDate(mi) の「項目＝開催回」模型だと今週の開催回が計画の範囲外になり「今週」が付かない。
+     項目数が「週のコマ数×13」未満なら項目は週単位の塊とみなし、14週の学期へ按分して判定する。
+     項目数が開催回数とほぼ一致する科目は従来の meetingDate 判定のまま。 */
+  if (__wkSlots.length >= 2 && sessTotal > 16 && sessTotal < __wkSlots.length * 13){
+    return Math.floor(mi * 14 / sessTotal) + 1 === wkNow;
+  }
+  var __md = meetingDate(c, mi);
+            if (!__md) return false;
+            return Math.floor(Math.round((__md.getTime() - __wkBase.getTime()) / 86400000) / 7) + 1 === wkNow;
+          }
           var rows = items.map(function(it){
             if (it.kind === "p"){ var pp0 = planPartSplit(it.topic); curPart = pp0 ? pp0.part : it.topic; return ['<li class="sess plan-part"><span class="wn">部</span><span>' + esc(it.topic) + '</span></li>']; }
             if (it.kind === "n") return ['<li class="sess plan-note"><span class="wn">備考</span><span>' + esc(it.topic) + '</span></li>'];
@@ -9134,8 +9246,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
             if (ps){ if (ps.part !== curPart){ curPart = ps.part; extra.push('<li class="sess plan-part"><span>'+esc(ps.head)+'</span></li>'); } if (ps.remain) topic = ps.remain; }
             ord++;
             var mi = ord;
-            var mdRow = slotsN ? meetingDate(c, mi) : null;
-            var cur = mdRow ? (Math.floor((mdRow.getTime() - parseDateStr(TERM_STARTS[c.term]).getTime()) / 6048e5) + 1 === wkNow) : (it.kai === wkNow);
+            var cur = __weekCur(mi);
             var sv = sessState[code][mi] || "";
             var auto = (!sv && geoEnabled && geoPerCourse[code] !== false) ? autoRecordFor(code, mi) : null;
             if (auto){
@@ -9210,7 +9321,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
           '</ul>' +
           courseSchedHTML(c) +
           '<div class="panel"><div class="ph">成績評価</div>'+gradHtml+'</div>' +
-          '<div class="panel"><div class="ph">授業計画 <span class="weekpill">第'+curWeekFor(c.term)+'週（目安）</span></div>'+planHtml+
+          '<div class="panel"><div class="ph">授業計画 <span class="weekpill">'+curWeekFor(c.term)+'週目</span></div>'+planHtml+
             (geoAutos.some(function(d){ return d.code===code && geoEnabled && geoPerCourse[code] !== false; }) ? '<p class="src-note" style="margin-top:10px;line-height:1.75"><b>市ヶ谷で自動</b>＝市ヶ谷キャンパスにいた記録で埋まった回<br>違ったらその回をタップで修正（本人記録が優先）<br>確定は不要</p>' : '') +
             '<p class="src-note" style="margin-top:8px">この授業は全'+sessionItems(c).length+'回です' + (function(){ var pi = planItems(c); var np = 0, nn = 0; pi.forEach(function(x){ if (x.kind === "p") np++; if (x.kind === "n") nn++; }); var t = ""; if (np) t += "。部の概要" + np + "件"; if (nn) t += (np ? "と" : "。") + "備考" + nn + "件"; if (t) t += "は授業回数に含めていません"; return t; })() + '。進行は休講・補講で前後します。各回をタップすると、その回だけの出欠を記録できます。</p>' + (planConf(c) === 'unresolved' ? '<p class="src-note" style="margin-top:8px">この科目はシラバスの記載形式のため、授業内容と開催回の対応が確定していません。出欠は開催順に記録されます。</p>' : '') + '</div>' +
           (function(){
@@ -10204,7 +10315,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
         var seen = {}, out = [];
         function pushParsed(p){ if (p && !seen[p.token]){ seen[p.token] = 1; out.push(p); } }
         function pushRoomText(txt){
-          (String(txt || "").match(/(BT-?\d{4}|[YSFG]\d{3}|経済\d{3}|社\d{3}|健\d{3}|現福-?\d{3}|大B-?\d{3})/g) || []).forEach(function(tok){ pushParsed(parseRoomToken(tok)); });
+          (String(txt || "").replace(/[０-９Ａ-Ｚａ-ｚ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).match(/(BT-?\d{4}[A-Za-z]{0,2}|[YSFG]\d{3}[A-C]?|経済\d{3}[A-C]?|社\d{3}[A-C]?|健\d{3}[A-C]?|現福-?\d{3}[A-C]?|大B-?B?\d{3}[A-C]?|B\d{3}[A-C]?|経\d{3}[A-C]?|[WEC]\d{3}[A-C]?)/g) || []).forEach(function(tok){ pushParsed(parseRoomToken(tok)); });
         }
         COURSES.forEach(function(c){
           roomsOfCourse(c, c.room).forEach(pushParsed);
@@ -35536,6 +35647,36 @@ var FMT = {
 
         /* 科目の共有レビューを読み込み、本体側の __fbSetReviews へ渡す。
            失敗時は null を渡し、本体は端末内表示のままにする。 */
+        /* (bw) 口コミの春・秋統一：タイトル（末尾のA/B・再履修マーカーを除いた形）と
+           教員が一致する科目は同一科目とみなし、兄弟コードの口コミも合わせて返す。
+           保存形式・ドキュメントIDは従来のまま（読み取り側だけの統合）。 */
+        const revCanonBw = (t, isTitle) => {
+          let x = (t || "").replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+          x = x.replace(/[Ⅰ-Ⅹ]/g, (ch) => ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][ch.charCodeAt(0) - 0x2160]);
+          x = x.replace(/\s+/g, "");
+          if (isTitle) {
+            x = x.replace(/\*+$/, "");
+            let re = "";
+            const mRe = x.match(/[\(（]再[\)）]$|[\(（]再履修者用[\)）]$/);
+            if (mRe) { re = "|再"; x = x.slice(0, x.length - mRe[0].length); }
+            if (/[IVX]+[AB]$/.test(x)) x = x.replace(/([IVX]+)[AB]$/, "$1");
+            else if (/[^A-Za-z][AB]$/.test(x)) x = x.slice(0, -1);
+            x = x + re;
+          }
+          return x;
+        };
+        const revGroupCodesBw = (code, teacher) => {
+          const L = window.__LIGHT || [];
+          const self = L.find((c) => c.code === code);
+          if (!self) return [code];
+          const key = revCanonBw(self.title, true) + "|" + revCanonBw(teacher || self.teacher, false);
+          const codes = [];
+          L.forEach((c) => {
+            if (revCanonBw(c.title, true) + "|" + revCanonBw(c.teacher, false) === key && !codes.includes(c.code)) codes.push(c.code);
+          });
+          return codes.length ? codes : [code];
+        };
+
         window.__fbLoadReviews = async (code, teacher) => {
           const done = (list) => {
             if (typeof window.__fbSetReviews === "function") {
@@ -35544,13 +35685,17 @@ var FMT = {
           };
           if (!window.__fbAccount || !code) { done(null); return; }
           try {
-            const snap = await getDocs(query(collection(db, "reviews"), where("courseCode", "==", code), limit(100)));
-            const list = [];
-            snap.forEach((d) => {
-              const r = revMap(d);
-              if ((r.teacher || "") === (teacher || "")) list.push(r);
-            });
-            list.sort((a, b) => b.ts - a.ts);
+            const codes = revGroupCodesBw(code, teacher);
+            const canonTeacher = revCanonBw(teacher || ((window.__LIGHT || []).find((c) => c.code === code) || {}).teacher, false);
+            const byId = {};
+            for (const cc of codes) {
+              const snap = await getDocs(query(collection(db, "reviews"), where("courseCode", "==", cc), limit(100)));
+              snap.forEach((d) => {
+                const r = revMap(d);
+                if (revCanonBw(r.teacher, false) === canonTeacher && !byId[r.id]) byId[r.id] = r;
+              });
+            }
+            const list = Object.values(byId).sort((a, b) => b.ts - a.ts).slice(0, 200);
             done(list);
           } catch (e) {
             console.warn("レビューの読み込みに失敗しました", e);
@@ -37053,6 +37198,20 @@ window.__catChip = function(c){
 #view-tt .tt{ gap:2px !important; }
 #view-tt .next-strip{ padding-top:5px !important; padding-bottom:5px !important; margin-bottom:4px !important; }
 #view-tt{ padding-top:0px !important; }
+</style>
+<style id="weeklabel-fix">
+/* weeklabel-fix (2026-12-07): 「今週は第何週か」を時間割上部に常時表示する。
+   The timetable appbar only showed the semester name, so the current week
+   number (counted by curWeekFor from the term's first class day) was
+   invisible (user report 2026-12-07 17:11). renderTT() fills #tt-weekbar
+   with a claret pill (第N週) + this week's Mon–Sat dates, using the same
+   TERM_STARTS / curWeekFor model the course detail already uses.
+   The bar lives in .tt-fill, so it must be a fixed-height flex child,
+   exactly like the appbar / next-strip / dash blocks. */
+#view-tt .tt-fill .tt-weekbar{ flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:0 2px 7px; }
+#view-tt .tt-weekbar[hidden]{ display:none; }
+#view-tt .tt-week-pill{ background:var(--claret); color:#fff; font-size:12px; font-weight:900; border-radius:999px; padding:2.5px 10px; letter-spacing:.02em; }
+#view-tt .tt-week-dates{ font-size:12px; font-weight:700; color:var(--app-sub); }
 </style>
 </body>
 </html>
