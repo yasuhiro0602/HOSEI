@@ -66,6 +66,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>友だち追加のQRコードを読み取るためにカメラを使用します。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>授業の出席記録をサポートするため、キャンパス内にいるかの判定に位置情報を使います。</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
