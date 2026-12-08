@@ -9,6 +9,11 @@ const config: CapacitorConfig = {
   appId: 'com.yotuya.hosei',
   appName: '法政生のミカタ',
   webDir: 'www',
+  // Startup smoothness (2026-12-09): the LaunchScreen is Hosei orange
+  // (#E67E00) and so is the in-page splash; without this the WebView's
+  // default background is black, which showed as a ~1.5s black screen
+  // between the splash and the first web paint.
+  backgroundColor: '#E67E00',
   plugins: {
     // Native sign-in (same as Sophia): the plugin only fetches the provider
     // credential natively; the app finishes sign-in with the Firebase JS
