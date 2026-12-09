@@ -3163,7 +3163,6 @@ html[data-appearance="light"] #tt-grid .cell.empty::after{color:#e0e0e5}</style>
       .map-me-pin.out .map-me-dot{ background:#9ca3af; }
       .map-me-tag{ font-size:10.5px; font-weight:800; line-height:1.2; color:#fff; background:#2563eb; border-radius:999px; padding:3px 8px; white-space:nowrap; box-shadow:0 1px 4px rgba(10,20,40,.35); }
       .map-me-pin.out .map-me-tag{ background:#6b7280; }
-      .map-hl.today{ background:rgba(37,99,235,.20); box-shadow:inset 0 0 0 3px rgba(37,99,235,.85); opacity:1; }
       .map-me-status{ font-size:13px; font-weight:700; color:var(--app-ink); line-height:1.6; margin:10px 0 2px; }
       .map-me-status:empty{ display:none; }
     </style>
@@ -5142,7 +5141,6 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
               </div>
               
                 <p class="map-me-status" id="tabmap-me-status" aria-live="polite"></p>
-                <p class="src-note" id="tabmap-me-legend" hidden>青い枠は、今日の授業がある建物です。</p>
                 <p class="src-note">市ヶ谷キャンパスのマップは、大学公式のアクセシビリティマップの画像そのものです。<span>本アプリは非公式サービスです。</span></p>
                               <div class="finder-card">
               <button type="button" class="tabmap-toggle" data-tabmap-toggle aria-expanded="false" aria-controls="tabmap-bldgs-wrap"><span class="tt-title">建物から探す</span><span class="tt-end"><span class="tt-icon" aria-hidden="true">＋</span></span></button>
@@ -7763,34 +7761,6 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
             state === "in" ? "現在地：出席圏内（市ヶ谷キャンパス内）です。" :
             "現在地：出席圏外（市ヶ谷キャンパスの外）です。";
         }
-        renderMapTodayBldgs();
-      }
-      /* 今日の授業（休講を除く）の建物を青枠で示す。教室→建物の解決は
-         既存の roomsOfCourse / parseRoomToken をそのまま使う。 */
-      function renderMapTodayBldgs(){
-        var keys = {};
-        if (TODAY_IDX >= 0){
-          for (var pn = 1; pn <= 6; pn++){
-            var c = courseAt(TODAY_IDX, pn);
-            if (!c) continue;
-            var ch = effChange(c.code, todayStr());
-            if (ch && ch.type === "cancel") continue;
-            var effRoom = (ch && ch.type === "room") ? ch.newRoom : null;
-            roomsOfCourse(c, effRoom).forEach(function(r){ keys[r.key] = true; });
-          }
-        }
-        var any = false;
-        ["tabmap-stage", "map-stage"].forEach(function(id){
-          var stage = document.getElementById(id);
-          if (!stage) return;
-          stage.querySelectorAll(".map-hl").forEach(function(g){
-            var on = !!keys[g.getAttribute("data-bldg")];
-            g.classList.toggle("today", on);
-            if (on) any = true;
-          });
-        });
-        var lg = document.getElementById("tabmap-me-legend");
-        if (lg) lg.hidden = !any;
       }
       function mapGeoOnOpen(){
         renderMapMe();

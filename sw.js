@@ -7,11 +7,11 @@
 //   (Sophia's precache tolerated per-file failures, but there is no point
 //   requesting a file that does not exist here).
 // - VERSION is stamped at deploy time by the Hosei deploy scripts
-//   (deploy_hosei_m54.py and later): the acdea57888 placeholder below
+//   (deploy_hosei_m54.py and later): the 949dab965c placeholder below
 //   is replaced with the first 10 hex chars of the MD5 of index.html, so
 //   the cache name changes on every index update and a manual bump can
 //   never be forgotten (same scheme as Sophia's deploy_prototype.py).
-const VERSION = "acdea57888";
+const VERSION = "949dab965c";
 const CACHE_NAME = "hosei-" + VERSION;
 
 const PRECACHE_URLS = [
