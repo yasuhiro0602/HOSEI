@@ -22,11 +22,19 @@ const config: CapacitorConfig = {
       skipNativeAuth: true,
       providers: ['google.com', 'apple.com'],
     },
-    // iCal calendar import (master57): without enabled=true the
-    // CapacitorHttp bridge is not exposed natively and fetches fall
-    // back to the WebView (CORS-blocked for LMS calendar feeds).
+    // LOGIN GATE (2026-12-09, DO NOT RE-ENABLE): CapacitorHttp's
+    // `enabled: true` makes the native bridge patch window.fetch and
+    // XMLHttpRequest app-wide. That patch breaks Firebase Auth /
+    // Firestore traffic (signInWithCredential and the Firestore
+    // WebChannel fail; confirmed on-device: Hosei m57 build and
+    // Komazawa build 11 both lost login with enabled=true).
+    // `enabled` ONLY controls the fetch/XHR patching: the plugin API
+    // (CapacitorHttp.get/request), which the iCal import calls
+    // directly, keeps working with patching disabled (Capacitor docs).
+    // Keep this false. Login working (Google + Apple) is a completion
+    // condition for every build.
     CapacitorHttp: {
-      enabled: true,
+      enabled: false,
     },
   },
 };
