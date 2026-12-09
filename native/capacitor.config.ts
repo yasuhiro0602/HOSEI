@@ -22,6 +22,12 @@ const config: CapacitorConfig = {
       skipNativeAuth: true,
       providers: ['google.com', 'apple.com'],
     },
+    // iCal calendar import (master57): without enabled=true the
+    // CapacitorHttp bridge is not exposed natively and fetches fall
+    // back to the WebView (CORS-blocked for LMS calendar feeds).
+    CapacitorHttp: {
+      enabled: true,
+    },
   },
 };
 
