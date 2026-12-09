@@ -12,6 +12,9 @@
 #   - No leaflet/ in Hosei (the real map is new work, not a Sophia port).
 #   - plan-meta.js IS copied (since master54, 2026-12-09): the course-detail
 #     plan normalization loads it at runtime, so it must ship in the bundle.
+#   - plan-module.js and i18n-en.js ARE copied (since master64, 2026-12-09):
+#     they were extracted from index.html into deferred external files;
+#     without them the course-plan module and language switch break.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"   # HOSEI repo root
@@ -30,6 +33,8 @@ cp "$APP_DIR/courses-rich-4.js"     "$WWW_DIR/courses-rich-4.js"
 cp "$APP_DIR/courses-rich-5.js"     "$WWW_DIR/courses-rich-5.js"
 cp "$APP_DIR/courses-rich-6.js"     "$WWW_DIR/courses-rich-6.js"
 cp "$APP_DIR/plan-meta.js"          "$WWW_DIR/plan-meta.js"
+cp "$APP_DIR/plan-module.js"        "$WWW_DIR/plan-module.js"
+cp "$APP_DIR/i18n-en.js"           "$WWW_DIR/i18n-en.js"
 cp "$APP_DIR/icons/icon-192.png"    "$WWW_DIR/icons/icon-192.png"
 cp "$APP_DIR/icons/icon-512.png"    "$WWW_DIR/icons/icon-512.png"
 cp "$APP_DIR/icons/icon-180.png"    "$WWW_DIR/icons/icon-180.png"
