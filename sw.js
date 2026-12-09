@@ -6,11 +6,12 @@
 // - No "./splash.jpg" in the precache list: the Hosei build has no splash.jpg
 //   (Sophia's precache tolerated per-file failures, but there is no point
 //   requesting a file that does not exist here).
-// - VERSION is a plain static string. Sophia stamps an __INDEX_HASH__
-//   placeholder at deploy time via its deploy_prototype.py; the Hosei build
-//   has no equivalent deploy script yet, so bump VERSION manually whenever
-//   index.html changes and the old cache must be dropped.
-const VERSION = "v42";
+// - VERSION is stamped at deploy time by the Hosei deploy scripts
+//   (deploy_hosei_m54.py and later): the 39d6e6542f placeholder below
+//   is replaced with the first 10 hex chars of the MD5 of index.html, so
+//   the cache name changes on every index update and a manual bump can
+//   never be forgotten (same scheme as Sophia's deploy_prototype.py).
+const VERSION = "39d6e6542f";
 const CACHE_NAME = "hosei-" + VERSION;
 
 const PRECACHE_URLS = [

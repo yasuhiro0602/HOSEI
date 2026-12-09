@@ -10,6 +10,8 @@
 #     assets/splash.jpg (extracted from master19's #app-splash) and is
 #     regenerated into the platform projects by @capacitor/assets.
 #   - No leaflet/ in Hosei (the real map is new work, not a Sophia port).
+#   - plan-meta.js IS copied (since master54, 2026-12-09): the course-detail
+#     plan normalization loads it at runtime, so it must ship in the bundle.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"   # HOSEI repo root
@@ -27,6 +29,7 @@ cp "$APP_DIR/courses-rich-3.js"     "$WWW_DIR/courses-rich-3.js"
 cp "$APP_DIR/courses-rich-4.js"     "$WWW_DIR/courses-rich-4.js"
 cp "$APP_DIR/courses-rich-5.js"     "$WWW_DIR/courses-rich-5.js"
 cp "$APP_DIR/courses-rich-6.js"     "$WWW_DIR/courses-rich-6.js"
+cp "$APP_DIR/plan-meta.js"          "$WWW_DIR/plan-meta.js"
 cp "$APP_DIR/icons/icon-192.png"    "$WWW_DIR/icons/icon-192.png"
 cp "$APP_DIR/icons/icon-512.png"    "$WWW_DIR/icons/icon-512.png"
 cp "$APP_DIR/icons/icon-180.png"    "$WWW_DIR/icons/icon-180.png"
