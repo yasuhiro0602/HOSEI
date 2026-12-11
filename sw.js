@@ -6,11 +6,11 @@
 // - "./splash.jpg" IS precached (master72): the web splash shows the same
 //   campus illustration as the native LaunchScreen.
 // - VERSION is stamped at deploy time by the Hosei deploy scripts
-//   (deploy_hosei_m54.py and later): the 502b62afc2 placeholder below
+//   (deploy_hosei_m54.py and later): the ad91fbd32a placeholder below
 //   is replaced with the first 10 hex chars of the MD5 of index.html, so
 //   the cache name changes on every index update and a manual bump can
 //   never be forgotten (same scheme as Sophia's deploy_prototype.py).
-const VERSION = "502b62afc2";
+const VERSION = "bd0d275a64";
 const CACHE_NAME = "hosei-" + VERSION;
 
 const PRECACHE_URLS = [
