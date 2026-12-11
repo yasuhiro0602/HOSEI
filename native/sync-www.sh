@@ -5,11 +5,12 @@
 #     inside Capacitor; see README.md).
 #   - manifest.webmanifest is intentionally NOT copied (PWA manifest is
 #     ignored by the native shells; see README.md).
-#   - splash art is NOT copied from ../ : since master69 the web splash
-#     is lightweight markup in index.html (theme colour + app icon +
-#     app name; no inline base64 image). The native launch image lives
-#     in assets/splash.jpg and is regenerated into the platform
-#     projects by @capacitor/assets.
+#   - splash.jpg IS copied (since master72, 2026-12-11): the web splash
+#     shows the same campus illustration as the native LaunchScreen
+#     (index.html preloads splash.jpg from the bundle root). Without it
+#     the splash falls back to a solid-orange screen. The native launch
+#     image itself still lives in assets/splash.jpg and is regenerated
+#     into the platform projects by @capacitor/assets.
 #   - No leaflet/ in Hosei (the real map is new work, not a Sophia port).
 #   - plan-meta.js IS copied (since master54, 2026-12-09): the course-detail
 #     plan normalization loads it at runtime, so it must ship in the bundle.
@@ -42,6 +43,7 @@ cp "$APP_DIR/courses-rich-6.js"     "$WWW_DIR/courses-rich-6.js"
 cp "$APP_DIR/plan-meta.js"          "$WWW_DIR/plan-meta.js"
 cp "$APP_DIR/plan-module.js"        "$WWW_DIR/plan-module.js"
 cp "$APP_DIR/i18n-en.js"           "$WWW_DIR/i18n-en.js"
+cp "$APP_DIR/splash.jpg"           "$WWW_DIR/splash.jpg"
 cp "$APP_DIR/icons/icon-192.png"    "$WWW_DIR/icons/icon-192.png"
 cp "$APP_DIR/icons/icon-512.png"    "$WWW_DIR/icons/icon-512.png"
 cp "$APP_DIR/icons/icon-180.png"    "$WWW_DIR/icons/icon-180.png"

@@ -3,15 +3,14 @@
 //
 // Differences from the Sophia version:
 // - Cache name is hosei-* instead of sophia-prototype-*.
-// - No "./splash.jpg" in the precache list: the Hosei build has no splash.jpg
-//   (Sophia's precache tolerated per-file failures, but there is no point
-//   requesting a file that does not exist here).
+// - "./splash.jpg" IS precached (master72): the web splash shows the same
+//   campus illustration as the native LaunchScreen.
 // - VERSION is stamped at deploy time by the Hosei deploy scripts
-//   (deploy_hosei_m54.py and later): the ac598a05c3 placeholder below
+//   (deploy_hosei_m54.py and later): the 502b62afc2 placeholder below
 //   is replaced with the first 10 hex chars of the MD5 of index.html, so
 //   the cache name changes on every index update and a manual bump can
 //   never be forgotten (same scheme as Sophia's deploy_prototype.py).
-const VERSION = "ac598a05c3";
+const VERSION = "502b62afc2";
 const CACHE_NAME = "hosei-" + VERSION;
 
 const PRECACHE_URLS = [
@@ -19,6 +18,7 @@ const PRECACHE_URLS = [
   "./index.html",
   "./courses-boot.js",
   "./courses-light.js",
+  "./splash.jpg",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

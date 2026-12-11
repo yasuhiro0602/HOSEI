@@ -88,18 +88,21 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;700&display=swap" rel="stylesheet" /></noscript>
     <script>(function(){try{var m=localStorage.getItem("hosei-mikata-appearance");if(m==="dark"||m==="light"){document.documentElement.setAttribute("data-appearance",m);}window.__appearanceMode=(m==="dark"||m==="light")?m:"system";}catch(e){window.__appearanceMode="system";}})();</script>
     <style id="critical-bg">html{background:#F7F5F2}html[data-appearance="dark"]{background:#333333}@media (prefers-color-scheme:dark){html:not([data-appearance="light"]){background:#333333}}</style>
+    <link rel="preload" as="image" href="splash.jpg" fetchpriority="high" />
     <style id="app-splash-style">
-      /* 起動スプラッシュ（第12弾、master69 で軽量化）：アプリを開いたら
-         最初にテーマ色（法政オレンジ #e67e00）の面＋アプリアイコン＋
-         アプリ名を出し、初回描画が終わったらフェードして時間割へ渡す。
-         旧版は1号館イラストを base64 で約1.5MB埋め込んで文書前方を
-         占有していたため、軽量なマークアップに置き換えた。 */
+      /* 起動スプラッシュ（master72）：ネイティブ LaunchScreen と同じ
+         キャンパスイラスト（splash.jpg、外部ファイル＋preload）を全面に
+         出し、初回描画が終わったらフェードして時間割へ渡す。
+         master69 の「テーマ色＋アプリアイコン＋アプリ名」は、イラストの
+         あとにアイコン画面が時間割へ重なって出ると康裕から指摘があり
+         廃止（2026-12-11）。真オレンジ単色の段階も挟まない：背景色は
+         イラスト地色・LaunchScreen と同じ #e67e00、object-fit:contain は
+         ネイティブの scaleAspectFit と同構図なので切り替わりが見えない。
+         旧 base64 約1.5MB 埋め込みは復活させない（外部ファイル128KB）。 */
       #app-splash{ position:fixed; inset:0; z-index:9999; background:#e67e00;
-        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
         opacity:1; transition:opacity .2s ease; }
-      #app-splash img{ width:104px; height:104px; border-radius:24px; display:block;
-        box-shadow:0 10px 30px rgba(0,0,0,.18); }
-      #app-splash .splash-name{ color:#fff; font-size:22px; font-weight:900; letter-spacing:.06em; }
+      #app-splash img{ position:absolute; inset:0; width:100%; height:100%;
+        object-fit:contain; display:block; }
       #app-splash.splash-hide{ opacity:0; pointer-events:none; }
       
     </style>
@@ -3952,7 +3955,7 @@ html.app-standalone body{ overscroll-behavior:none; -webkit-touch-callout:none; 
 <style id="drawer-vscroll-fix">.drawer{ overflow-y:auto; touch-action:pan-y; }</style>
 </head>
   <body>
-    <div id="app-splash" aria-hidden="true"><img src="icons/icon-512.png" alt="" /><div class="splash-name">法政生のミカタ</div></div>
+    <div id="app-splash" aria-hidden="true"><img src="splash.jpg" alt="" fetchpriority="high" decoding="sync" /></div>
     <script>
     /* 起動スプラッシュの解除（第12弾）：最小表示 800ms と、アプリの初回描画
        完了（本編の起動処理が window.__splashDone を呼ぶ）の両方が揃ったら
@@ -9315,13 +9318,95 @@ window.__ensureSortable = function(cb){
         var sc = document.querySelector("#sheet-add .screen");
         if (sc) sc.scrollTop = 0;
       }
+      /* ---------- search typing-lag fix (master71) ----------
+         Measured on master70 (jsdom, full 17,876-course data, median of 5):
+         every keystroke rebuilt the lowercase haystack for all courses AND
+         rendered every hit as DOM. Empty query = 8,887 cards (~5.3M chars
+         of HTML, ~3.8s/key in jsdom); "経済" = 860 cards (~586ms/key).
+         Filter alone was ~19ms, so DOM size dominated. Fix, same shape for
+         the syllabus search and the add-course list:
+         (1) haystack cached per course object (WeakMap; rebuilt only when
+             the user-set customTitle changes, so hit semantics are
+             identical to the old string concatenation),
+         (2) render at most __SEARCH_PAGE cards, with a
+             「もっと見る（残りN件）」 button appending the next page —
+             every hit stays reachable, in the original order,
+         (3) one delegated click/keydown listener per list instead of
+             2-3 listeners per card,
+         (4) placed-course lookup is one O(N) set build per render
+             (coursePlaced() scanned all courses per card),
+         (5) input is coalesced to the next animation frame and IME
+             composition (isComposing) does not trigger a search;
+             compositionend does. No fixed debounce delay is added. */
+      var __SEARCH_PAGE = 100;
+      var __hayCache = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
+      function __courseHay(c){
+        var ct = c.customTitle || "";
+        if (__hayCache){
+          var hit = __hayCache.get(c);
+          if (hit && hit.ct === ct) return hit.hay;
+        }
+        var hay = (c.title+" "+ct+" "+c.en+" "+c.teacher+" "+c.code+" "+c.fac).toLowerCase();
+        if (__hayCache) __hayCache.set(c, { ct: ct, hay: hay });
+        return hay;
+      }
+      function __placedCodeSet(){
+        /* coursePlaced(code) scans all COURSES per call; building the set
+           once per render is semantically identical and O(N) total. */
+        var set = {};
+        COURSES.forEach(function(x){ if (PLACED[ekey(x)]) set[x.code] = true; });
+        return set;
+      }
+      function __searchMoreHtml(attr, total, shown){
+        return total > shown
+          ? '<button type="button" class="adj-btn" '+attr+'="1" style="margin:4px 0 14px">もっと見る（残り'+(total-shown)+'件）</button>'
+          : "";
+      }
+      function __closestAttr(el, attr, box){
+        while (el && el !== box){
+          if (el.getAttribute && el.getAttribute(attr) !== null) return el;
+          el = el.parentNode;
+        }
+        return null;
+      }
+      var __addShown = __SEARCH_PAGE, __addKey = null, __addList = [];
+      function __addCard(c){
+        var fit = (c.day === addSlot.day && c.period === addSlot.period);
+        return '<div class="syl-item syl-card" data-add-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0"><span class="syl-main"><span class="t">'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
+          '<span class="m">' + (c.odVirtual ? '<span>オンデマンド（曜日・時限なし）</span>' : '<span>元の曜限：'+slotText(c)+'</span>') + '<span>'+esc(c.room)+'</span><span>'+esc(c.teacher.split("（")[0])+'</span><span>'+c.credits+'単位</span>' +
+          (c.lottery ? '<span class="badge b-lot">抽選</span>' : "") +
+          (c.odVirtual ? '<span class="badge b-od">オンデマンド</span>' : "") +
+          '</span></span><button type="button" class="syl-add" data-add-plus="'+c.code+'" aria-label="時間割に追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
+      }
+      function __bindAddList(box){
+        if (!box || box.__addBound) return;
+        box.__addBound = true;
+        box.addEventListener("click", function(e){
+          var more = __closestAttr(e.target, "data-add-more", box);
+          if (more){
+            var from = __addShown;
+            __addShown = Math.min(__addList.length, __addShown + __SEARCH_PAGE);
+            more.insertAdjacentHTML("beforebegin", __addList.slice(from, __addShown).map(__addCard).join(""));
+            if (__addShown >= __addList.length) more.remove();
+            else more.textContent = "もっと見る（残り"+(__addList.length-__addShown)+"件）";
+            return;
+          }
+          var plus = __closestAttr(e.target, "data-add-plus", box);
+          if (plus){ e.stopPropagation(); placeCourse(plus.getAttribute("data-add-plus")); return; }
+          var card = __closestAttr(e.target, "data-add-open", box);
+          if (card) openCourse(card.getAttribute("data-add-open"), +card.getAttribute("data-day"), +card.getAttribute("data-period"));
+        });
+      }
       function renderAddList(){
         var box = document.getElementById("add-list");
         if (!box || !addSlot) return;
         if (!__fullCoursesReady){ box.innerHTML = '<div class="src-note" style="padding:18px 6px">科目データを読み込んでいます…</div>'; return; }
         renderAddCatFilter();
         var q = ((document.getElementById("add-q") || {}).value || "").toLowerCase();
-        var cands = COURSES.filter(function(c){ return !coursePlaced(c.code) && c.term === TT_TERM && c.day === addSlot.day && c.period === addSlot.period; });
+        var key = q+"\n"+addCatFilter+"\n"+addSlot.day+"\n"+addSlot.period+"\n"+TT_TERM;
+        if (key !== __addKey){ __addKey = key; __addShown = __SEARCH_PAGE; }
+        var placedSet = __placedCodeSet();
+        var cands = COURSES.filter(function(c){ return !placedSet[c.code] && c.term === TT_TERM && c.day === addSlot.day && c.period === addSlot.period; });
         if (addCatFilter !== "すべて" && window.__courseCat) cands = cands.filter(function(c){ var k = window.__courseCat(c); return k && k.key === addCatFilter; });
         cands.sort(function(a, b){
           var am = (a.day === addSlot.day && a.period === addSlot.period) ? 0 : 1;
@@ -9333,25 +9418,10 @@ window.__ensureSortable = function(cb){
           var seenCd = {};
           cands = cands.filter(function(c){ if (seenCd[c.code]) return false; seenCd[c.code] = true; return true; });
         }
-        var list = cands.filter(function(c){
-          var hay = (c.title+" "+(c.customTitle||"")+" "+c.en+" "+c.teacher+" "+c.code+" "+c.fac).toLowerCase();
-          return !q || hay.indexOf(q) >= 0;
-        });
-        box.innerHTML = list.length ? list.map(function(c){
-          var fit = (c.day === addSlot.day && c.period === addSlot.period);
-          return '<div class="syl-item syl-card" data-add-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0"><span class="syl-main"><span class="t">'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
-            '<span class="m">' + (c.odVirtual ? '<span>オンデマンド（曜日・時限なし）</span>' : '<span>元の曜限：'+slotText(c)+'</span>') + '<span>'+esc(c.room)+'</span><span>'+esc(c.teacher.split("（")[0])+'</span><span>'+c.credits+'単位</span>' +
-
-            (c.lottery ? '<span class="badge b-lot">抽選</span>' : "") +
-            (c.odVirtual ? '<span class="badge b-od">オンデマンド</span>' : "") +
-            '</span></span><button type="button" class="syl-add" data-add-plus="'+c.code+'" aria-label="時間割に追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
-        }).join("") : (addCatFilter !== "すべて" ? '<p class="src-note">この区分の科目は、このコマにはありません。上の「すべて」を選ぶと、他の区分も見られます。</p>' : (q ? '<p class="src-note">検索した言葉に合う科目は、このコマにはありません。</p>' : '<p class="src-note">このコマに追加できる科目はありません。</p>'));
-        box.querySelectorAll("[data-add-open]").forEach(function(el){
-          el.addEventListener("click", function(){ openCourse(el.getAttribute("data-add-open"), +el.getAttribute("data-day"), +el.getAttribute("data-period")); });
-        });
-        box.querySelectorAll("[data-add-plus]").forEach(function(el){
-          el.addEventListener("click", function(e){ e.stopPropagation(); placeCourse(el.getAttribute("data-add-plus")); });
-        });
+        var list = cands.filter(function(c){ return !q || __courseHay(c).indexOf(q) >= 0; });
+        __addList = list;
+        __bindAddList(box);
+        box.innerHTML = list.length ? list.slice(0, __addShown).map(__addCard).join("") + __searchMoreHtml("data-add-more", list.length, __addShown) : (addCatFilter !== "すべて" ? '<p class="src-note">この区分の科目は、このコマにはありません。上の「すべて」を選ぶと、他の区分も見られます。</p>' : (q ? '<p class="src-note">検索した言葉に合う科目は、このコマにはありません。</p>' : '<p class="src-note">このコマに追加できる科目はありません。</p>'));
       }
       function placeCourse(code){
         var c = null;
@@ -10707,39 +10777,61 @@ window.__ensureSortable = function(cb){
         notifyRgTt();
         showSylToast("「"+dispTitle(c)+"」を時間割に追加しました（"+slotText(c)+"・"+c.credits+"単位）");
       }
+      var __sylShown = __SEARCH_PAGE, __sylKey = null, __sylList = [], __sylPlaced = {};
+      function __sylCard(c){
+        var added = !!__sylPlaced[c.code];
+        var addBtn = added
+          ? '<button type="button" class="syl-add is-added" data-syl-add="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+'は時間割に追加済みです"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
+          : '<button type="button" class="syl-add" data-syl-add="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+'を時間割に追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
+        return '<div class="syl-item syl-card" data-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0" aria-label="'+esc(dispTitle(c))+'の詳細を開く"><span class="syl-main"><span class="t">'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
+          '<span class="m"><span>'+slotText(c)+'</span><span>'+esc(c.room)+'</span><span>'+esc(c.teacher.split("（")[0])+'</span><span>'+c.credits+'単位</span>' +
+          (c.lottery?'<span class="badge b-lot">抽選</span>':"") +
+          (isOnDemandRec(c)?'<span class="badge b-od">オンデマンド</span>':"") +
+          (added?'<span class="badge b-lot">時間割に追加済み</span>':"") +
+          '</span></span>' + addBtn + '</div>';
+      }
+      function __bindSylList(box){
+        if (!box || box.__sylBound) return;
+        box.__sylBound = true;
+        box.addEventListener("click", function(e){
+          var more = __closestAttr(e.target, "data-syl-more", box);
+          if (more){
+            var from = __sylShown;
+            __sylShown = Math.min(__sylList.length, __sylShown + __SEARCH_PAGE);
+            more.insertAdjacentHTML("beforebegin", __sylList.slice(from, __sylShown).map(__sylCard).join(""));
+            if (__sylShown >= __sylList.length) more.remove();
+            else more.textContent = "もっと見る（残り"+(__sylList.length-__sylShown)+"件）";
+            return;
+          }
+          var add = __closestAttr(e.target, "data-syl-add", box);
+          if (add){ e.stopPropagation(); addFromSyl(add.getAttribute("data-syl-add"), +add.getAttribute("data-day"), +add.getAttribute("data-period")); return; }
+          var card = __closestAttr(e.target, "data-open", box);
+          if (card) openCourse(card.getAttribute("data-open"), +card.getAttribute("data-day"), +card.getAttribute("data-period"));
+        });
+        box.addEventListener("keydown", function(e){
+          var card = __closestAttr(e.target, "data-open", box);
+          if (!card || e.target !== card) return;
+          if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openCourse(card.getAttribute("data-open"), +card.getAttribute("data-day"), +card.getAttribute("data-period")); }
+        });
+      }
       function renderSyl(){
         if (!__fullCoursesReady){ var __sl = document.getElementById("syl-list"); if (__sl) __sl.innerHTML = '<div class="src-note" style="padding:18px 6px">科目データを読み込んでいます…</div>'; return; }
         var __av = catDataAvail();
         if (__av !== __catFilterAvail){ __catFilterAvail = __av; renderCatFilter(); }
         var q = (document.getElementById("syl-q").value || "").toLowerCase();
+        var key = q+"\n"+facFilter+"\n"+catFilter+"\n"+TT_TERM;
+        if (key !== __sylKey){ __sylKey = key; __sylShown = __SEARCH_PAGE; }
         var list = COURSES.filter(function(c){
-          var okF = facFilter==="すべて" || c.fac.indexOf(facFilter)===0;
-          var okC = catFilter==="すべて" || (window.__courseCat && (window.__courseCat(c) || {}).key === catFilter);
-          var hay = (c.title+" "+(c.customTitle||"")+" "+c.en+" "+c.teacher+" "+c.code+" "+c.fac).toLowerCase();
-          return okF && okC && !c.odVirtual && c.term === TT_TERM && (!q || hay.indexOf(q)>=0);
+          if (c.odVirtual || c.term !== TT_TERM) return false;
+          if (facFilter!=="すべて" && c.fac.indexOf(facFilter)!==0) return false;
+          if (catFilter!=="すべて" && !(window.__courseCat && (window.__courseCat(c) || {}).key === catFilter)) return false;
+          return !q || __courseHay(c).indexOf(q)>=0;
         });
-        document.getElementById("syl-list").innerHTML = list.length ? list.map(function(c){
-          var added = coursePlaced(c.code);
-          var addBtn = added
-            ? '<button type="button" class="syl-add is-added" data-syl-add="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+'は時間割に追加済みです"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>'
-            : '<button type="button" class="syl-add" data-syl-add="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+'を時間割に追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
-          return '<div class="syl-item syl-card" data-open="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" role="button" tabindex="0" aria-label="'+esc(dispTitle(c))+'の詳細を開く"><span class="syl-main"><span class="t">'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</span>' +
-            '<span class="m"><span>'+slotText(c)+'</span><span>'+esc(c.room)+'</span><span>'+esc(c.teacher.split("（")[0])+'</span><span>'+c.credits+'単位</span>' +
-            (c.lottery?'<span class="badge b-lot">抽選</span>':"") +
-            (isOnDemandRec(c)?'<span class="badge b-od">オンデマンド</span>':"") +
-            (added?'<span class="badge b-lot">時間割に追加済み</span>':"") +
-            '</span></span>' + addBtn + '</div>';
-        }).join("") : '<p class="src-note">該当する科目がありません。</p>';
-        document.querySelectorAll("#syl-list [data-open]").forEach(function(el){
-          el.addEventListener("click", function(){ openCourse(el.getAttribute("data-open"), +el.getAttribute("data-day"), +el.getAttribute("data-period")); });
-          el.addEventListener("keydown", function(e){
-            if (e.target !== el) return;
-            if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openCourse(el.getAttribute("data-open"), +el.getAttribute("data-day"), +el.getAttribute("data-period")); }
-          });
-        });
-        document.querySelectorAll("#syl-list [data-syl-add]").forEach(function(el){
-          el.addEventListener("click", function(e){ e.stopPropagation(); addFromSyl(el.getAttribute("data-syl-add"), +el.getAttribute("data-day"), +el.getAttribute("data-period")); });
-        });
+        __sylList = list;
+        __sylPlaced = __placedCodeSet();
+        var box = document.getElementById("syl-list");
+        __bindSylList(box);
+        box.innerHTML = list.length ? list.slice(0, __sylShown).map(__sylCard).join("") + __searchMoreHtml("data-syl-more", list.length, __sylShown) : '<p class="src-note">該当する科目がありません。</p>';
       }
 
       /* ---------- timeline ---------- */
@@ -16465,9 +16557,28 @@ window.__ensureSortable = function(cb){
       document.getElementById("cal-mejiro").addEventListener("click", function(){ setCalCampus(true); });
       var calIchigayaBtn = document.getElementById("cal-ichigaya");
       if (calIchigayaBtn) calIchigayaBtn.addEventListener("click", function(){ setCalCampus(false); });
-      document.getElementById("syl-q").addEventListener("input", renderSyl);
+      /* search-lag fix (master71): coalesce keystrokes to the next frame
+         so the typed character paints first; IME composition does not
+         search until compositionend. */
+      var __sylRaf = 0, __addRaf = 0;
+      function __scheduleSyl(){
+        if (__sylRaf) return;
+        var run = function(){ __sylRaf = 0; renderSyl(); };
+        __sylRaf = window.requestAnimationFrame ? window.requestAnimationFrame(run) : setTimeout(run, 0);
+      }
+      function __scheduleAdd(){
+        if (__addRaf) return;
+        var run = function(){ __addRaf = 0; renderAddList(); };
+        __addRaf = window.requestAnimationFrame ? window.requestAnimationFrame(run) : setTimeout(run, 0);
+      }
+      var __sylQ = document.getElementById("syl-q");
+      __sylQ.addEventListener("input", function(e){ if (e && e.isComposing) return; __scheduleSyl(); });
+      __sylQ.addEventListener("compositionend", __scheduleSyl);
       var addQ = document.getElementById("add-q");
-      if (addQ) addQ.addEventListener("input", renderAddList);
+      if (addQ){
+        addQ.addEventListener("input", function(e){ if (e && e.isComposing) return; __scheduleAdd(); });
+        addQ.addEventListener("compositionend", __scheduleAdd);
+      }
       initGeo();
 
       /* ===== secretary patch: full local persistence (2026-11-23) ===== */
