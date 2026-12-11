@@ -21,6 +21,15 @@ How it works:
   `getPendingFixes()` right after its boot-time registration.
 - `unregisterFences()` stops monitoring and clears the persisted state;
   it is called when the user turns the in-app location setting OFF.
+- `requestCurrentFix()` (added 2026-12-10, master68): an explicit one-shot
+  fix requested by JS when the campus map is opened or the location
+  setting is turned ON. Fence entries are the only other source of fixes,
+  so away from campus the map used to sit at "no fix" forever. It reuses
+  the fence one-shot machinery (`requestLocation()`, 12 s timeout, fresh
+  cache fallback) and resolves with the same fix dictionary; failures
+  reject with the authorization status attached so JS can show
+  "no permission" instead of "no fix yet". It is never called at app
+  launch (the startup permission-dialog / location-arrow guard stays).
 - Authorization changes are reported as `fenceAuth` events
   (`{ status: "always" | "whenInUse" | "denied" | "restricted" | "notDetermined" }`).
   Region delivery in the background requires "Always"; with "While Using"

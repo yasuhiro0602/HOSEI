@@ -35,7 +35,8 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         CAPPluginMethod(name: "registerFences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "unregisterFences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getPendingFixes", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getAuthorizationStatus", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getAuthorizationStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestCurrentFix", returnType: CAPPluginReturnPromise)
     ]
 
     private let defaultsRegionsKey = "campusFence.regions.v1"
@@ -47,6 +48,12 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// Fixes that arrived while no JS listener was attached yet
     /// (terminated-app relaunch). In memory only, capped at 5.
     private var pendingFixes: [PluginCallResultData] = []
+
+    /// Explicit one-shot request from JS (`requestCurrentFix`), if any.
+    /// Served by the same one-shot machinery as a fence entry; the call is
+    /// resolved with the fix, or rejected (with the authorization status
+    /// attached) when no fix could be produced.
+    private var currentFixCall: CAPPluginCall?
 
     /// One-shot fix state (at most one requestLocation in flight).
     private var fixInFlight = false
@@ -141,6 +148,34 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             guard let self = self else { return call.resolve(["status": "unknown"]) }
             self.ensureManager()
             call.resolve(["status": Self.authString(self.manager.authorizationStatus)])
+        }
+    }
+
+    /// Explicit one-shot position request from JS (the campus map was
+    /// opened, or the auto-attendance setting was just turned ON — in
+    /// both cases the user is in the foreground and away from any fence
+    /// entry, so no fence fix would ever arrive). This reuses the exact
+    /// same one-shot machinery as a fence entry — `requestLocation()`,
+    /// the 12 s timeout and the fresh-cache fallback in `handleEntry` —
+    /// and resolves with the same fix dictionary a `fenceEnter` event
+    /// carries. Unlike fence fixes, failures ARE reported back: the
+    /// rejection carries the current authorization status so the JS side
+    /// can show "no permission" instead of "no fix yet" when access is
+    /// denied/restricted.
+    @objc func requestCurrentFix(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return call.reject("plugin unavailable") }
+            self.ensureManager()
+            let status = self.manager.authorizationStatus
+            if status == .denied || status == .restricted {
+                return call.reject("location permission not granted", "PERMISSION_DENIED", nil,
+                                   ["status": Self.authString(status)])
+            }
+            if self.currentFixCall != nil {
+                return call.reject("requestCurrentFix: a current fix request is already in flight")
+            }
+            self.currentFixCall = call
+            self.handleEntry(regionId: "current")
         }
     }
 
@@ -249,7 +284,12 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             "accuracy": location.horizontalAccuracy,
             "time": NSNumber(value: Int(location.timestamp.timeIntervalSince1970 * 1000))
         ]
-        if hasListeners("fenceEnter") {
+        if let call = currentFixCall {
+            // An explicit JS request is waiting: it gets the fix directly
+            // (the JS side runs it through the same handleFenceFix path).
+            currentFixCall = nil
+            call.resolve(fix)
+        } else if hasListeners("fenceEnter") {
             notifyListeners("fenceEnter", data: fix)
         } else {
             pendingFixes.append(fix)
@@ -264,6 +304,14 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         fixInFlight = false
         fixTimeoutWork?.cancel()
         fixTimeoutWork = nil
+        if let call = currentFixCall {
+            // Report the failure (with the authorization status attached)
+            // so JS can tell "no permission" apart from "no fix yet".
+            // Fence entries stay silent, as before.
+            currentFixCall = nil
+            call.reject("location unavailable", "UNAVAILABLE", nil,
+                        ["status": Self.authString(manager.authorizationStatus)])
+        }
         endBackgroundTask()
     }
 

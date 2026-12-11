@@ -5,16 +5,22 @@
 #     inside Capacitor; see README.md).
 #   - manifest.webmanifest is intentionally NOT copied (PWA manifest is
 #     ignored by the native shells; see README.md).
-#   - splash art is NOT copied from ../ : the web splash is an inline
-#     base64 image in index.html. The native launch image lives in
-#     assets/splash.jpg (extracted from master19's #app-splash) and is
-#     regenerated into the platform projects by @capacitor/assets.
+#   - splash art is NOT copied from ../ : since master69 the web splash
+#     is lightweight markup in index.html (theme colour + app icon +
+#     app name; no inline base64 image). The native launch image lives
+#     in assets/splash.jpg and is regenerated into the platform
+#     projects by @capacitor/assets.
 #   - No leaflet/ in Hosei (the real map is new work, not a Sophia port).
 #   - plan-meta.js IS copied (since master54, 2026-12-09): the course-detail
 #     plan normalization loads it at runtime, so it must ship in the bundle.
 #   - plan-module.js and i18n-en.js ARE copied (since master64, 2026-12-09):
 #     they were extracted from index.html into deferred external files;
 #     without them the course-plan module and language switch break.
+#   - courses-boot.js IS copied (since master69, 2026-12-10): the boot
+#     chain loads it instead of courses-light.js (index of all course
+#     codes + this device's needed subset). courses-light.js is still
+#     copied as well: the app loads it on demand (search / detail /
+#     registration) from the bundle, so it must ship too.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"   # HOSEI repo root
@@ -25,6 +31,7 @@ mkdir -p "$WWW_DIR/icons"
 cp "$APP_DIR/index.html"            "$WWW_DIR/index.html"
 cp "$APP_DIR/terms.html"            "$WWW_DIR/terms.html"
 cp "$APP_DIR/privacy.html"          "$WWW_DIR/privacy.html"
+cp "$APP_DIR/courses-boot.js"       "$WWW_DIR/courses-boot.js"
 cp "$APP_DIR/courses-light.js"      "$WWW_DIR/courses-light.js"
 cp "$APP_DIR/courses-rich-1.js"     "$WWW_DIR/courses-rich-1.js"
 cp "$APP_DIR/courses-rich-2.js"     "$WWW_DIR/courses-rich-2.js"
