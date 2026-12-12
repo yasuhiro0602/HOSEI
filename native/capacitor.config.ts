@@ -15,6 +15,22 @@ const config: CapacitorConfig = {
   // between the splash and the first web paint.
   backgroundColor: '#E67E00',
   plugins: {
+    // Splash hold (master78/final14, 2026-12-11): keep the native
+    // launch illustration up until the web splash releases it
+    // (SplashScreen.hide, fadeOutDuration 0, in the splash IIFE).
+    // Without the plugin iOS dropped the illustration before the web
+    // splash (at ~35% of the document) could paint, and the orange
+    // WebView underlay showed as a solid frame (illustration ->
+    // solid orange -> timetable, real-device report; same fix as
+    // Sophia round47 / Komazawa master38 / Aoyama master44).
+    // JS failsafes bound the hold (hide path + 4s/4.5s timers), so
+    // the app always opens. No minimum display time: release fires
+    // at first timetable render.
+    SplashScreen: {
+      launchAutoHide: false,
+      backgroundColor: '#E67E00',
+      showSpinner: false,
+    },
     // Native sign-in (same as Sophia): the plugin only fetches the provider
     // credential natively; the app finishes sign-in with the Firebase JS
     // SDK (signInWithCredential) so web and native share one auth state.
