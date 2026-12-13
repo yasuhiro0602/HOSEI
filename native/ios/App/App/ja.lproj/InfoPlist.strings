@@ -1,0 +1,6 @@
+/* InfoPlist.strings - Hosei no Mikata (final17) */
+
+"CFBundleDisplayName" = "法政生のミカタ";
+"NSCameraUsageDescription" = "友だち追加のQRコードを読み取るためにカメラを使用します。";
+"NSLocationWhenInUseUsageDescription" = "キャンパスでの出席判定と、現在地をマップに表示するために位置情報を使用します。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "キャンパスでの出席判定と、現在地をマップに表示するために位置情報を使用します。";

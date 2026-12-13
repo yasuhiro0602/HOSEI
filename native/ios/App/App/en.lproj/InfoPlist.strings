@@ -1,0 +1,6 @@
+/* InfoPlist.strings - Hosei no Mikata (final17) */
+
+"CFBundleDisplayName" = "法政生のミカタ";
+"NSCameraUsageDescription" = "The camera is used to scan QR codes for adding friends.";
+"NSLocationWhenInUseUsageDescription" = "Location is used to determine whether you are at the building of today's class and to show your current position on the campus map.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Location is used to determine whether you are at the building of today's class and to show your current position on the campus map.";

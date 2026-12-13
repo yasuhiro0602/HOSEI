@@ -36,7 +36,9 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         CAPPluginMethod(name: "unregisterFences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getPendingFixes", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getAuthorizationStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "requestCurrentFix", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "requestCurrentFix", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openAppSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestAlwaysAuthorization", returnType: CAPPluginReturnPromise)
     ]
 
     private let defaultsRegionsKey = "campusFence.regions.v1"
@@ -176,6 +178,42 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             }
             self.currentFixCall = call
             self.handleEntry(regionId: "current")
+        }
+    }
+
+    /// Open this app's page in the iOS Settings app (master84: the
+    /// "設定を開く" buttons on the map tab and in My Page geo settings,
+    /// so a user who denied location — or granted When-In-Use only —
+    /// can change it). UIApplication.openSettingsURLString needs no
+    /// LSApplicationQueriesSchemes entry.
+    @objc func openAppSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else {
+                return call.reject("openAppSettings: settings URL unavailable")
+            }
+            UIApplication.shared.open(url, options: [:]) { opened in
+                if opened { call.resolve() }
+                else { call.reject("openAppSettings: could not open Settings") }
+            }
+        }
+    }
+
+    /// Ask to upgrade When-In-Use to Always (master84). iOS shows the
+    /// upgrade prompt only once, so the JS side calls this ONLY after
+    /// the user agreed on the in-app explanation card on the map tab.
+    /// No-op (resolving the current status) when already Always, or
+    /// denied/restricted — those users are guided to Settings instead.
+    /// The result arrives via locationManagerDidChangeAuthorization
+    /// ("fenceAuth" event), same as the first ask in registerFences.
+    @objc func requestAlwaysAuthorization(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return call.resolve(["status": "unknown"]) }
+            self.ensureManager()
+            let status = self.manager.authorizationStatus
+            if status == .authorizedWhenInUse || status == .notDetermined {
+                self.manager.requestAlwaysAuthorization()
+            }
+            call.resolve(["status": Self.authString(status)])
         }
     }
 

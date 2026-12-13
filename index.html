@@ -3227,6 +3227,13 @@ html[data-appearance="light"] #tt-grid .cell.empty::after{color:#e0e0e5}</style>
       .map-me-pin.out .map-me-tag{ background:#6b7280; }
       .map-me-status{ font-size:13px; font-weight:700; color:var(--app-ink); line-height:1.6; margin:10px 0 2px; }
       .map-me-status:empty{ display:none; }
+      .geo-open-settings{ background:var(--claret); border:1.5px solid var(--claret); color:#fff; border-radius:999px; padding:8px 18px; font-size:13px; font-weight:800; font-family:inherit; cursor:pointer; margin:8px 0 4px; }
+      .geo-open-settings[hidden]{ display:none; }
+      .geo-always-card{ border:1.5px solid var(--app-line); border-radius:14px; padding:12px 14px; margin:10px 0 4px; }
+      .geo-always-card[hidden]{ display:none; }
+      .geo-always-card p{ font-size:13px; line-height:1.6; margin:0 0 10px; color:var(--app-ink); }
+      .geo-always-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+      .geo-always-later{ background:transparent; border:1.5px solid var(--app-line); color:var(--app-ink); border-radius:999px; padding:8px 18px; font-size:13px; font-weight:800; font-family:inherit; cursor:pointer; }
     </style>
     <style id="day-seg-wide-style">
       #view-day .day-pill{ justify-content:center; padding:5px; }
@@ -3461,7 +3468,7 @@ html[data-appearance="dark"] .task-expired-toggle{ color:#f2a3ae; }
 .soudan-row{ font-size:13px; display:flex; gap:8px; }
 .soudan-row span{ color:var(--app-ink); opacity:.62; font-weight:700; flex:none; }
 .soudan-how{ font-size:13.5px; line-height:1.65; margin:8px 0 10px; color:var(--app-ink); }
-.soudan-link{ font-size:13px; font-weight:700; color:var(--claret); }
+.soudan-link{ font-size:13px; font-weight:700; color:var(--claret); } .soudan-extra{ margin-top:16px; border-top:1px dashed var(--app-line, #ddd); padding-top:16px; } .soudan-tag{ font-size:11px; font-weight:700; border:1.5px solid currentColor; border-radius:999px; padding:1px 8px; vertical-align:2px; }
 .soudan-link.sub{ font-size:12.5px; font-weight:600; }
 .soudan-list-row{ padding:8px 0; border-top:1px solid var(--app-line); }
 .soudan-list-row b{ display:flex; align-items:center; font-size:14px; }
@@ -5375,6 +5382,11 @@ html, body{ overflow-x:hidden !important; }
               </div>
               
                 <p class="map-me-status" id="tabmap-me-status" aria-live="polite"></p>
+                <button type="button" class="geo-open-settings" id="tabmap-open-settings" hidden>設定を開く</button>
+                <div class="geo-always-card" id="tabmap-always-upgrade" hidden>
+                  <p>位置情報が「アプリの使用中のみ許可」のため、アプリを閉じている間は出席の自動判定が動きません。キャンパスに入った時に自動で判定できるよう、「常に許可」に変更しませんか？（常時追跡はしません。座標は保存・送信しません）</p>
+                  <div class="geo-always-btns"><button type="button" class="geo-open-settings" id="tabmap-always-yes" style="margin:0">常に許可にする</button><button type="button" class="geo-always-later" id="tabmap-always-later">あとで</button></div>
+                </div>
                 <p class="src-note">市ヶ谷キャンパスのマップは、大学公式のアクセシビリティマップの画像そのものです。<span>本アプリは非公式サービスです。</span></p>
                               <div class="finder-card">
               <button type="button" class="tabmap-toggle" data-tabmap-toggle aria-expanded="false" aria-controls="tabmap-bldgs-wrap"><span class="tt-title">建物から探す</span><span class="tt-end"><span class="tt-icon" aria-hidden="true">＋</span></span></button>
@@ -5757,7 +5769,7 @@ html, body{ overflow-x:hidden !important; }
             </div>
 <div class="acard">
               <h3>証明書・窓口</h3>
-              <a class="task-item sys-link" href="https://www.hosei.ac.jp/jpn/academicrecords/certificate/" target="_blank" rel="noopener"><span><b>証明書の発行（公式サイト）</b> ― 成績証明書などの発行案内<br /><span class="sys-memo">オンライン申請で郵送受取もできます（発送は申請から3業務日後）。窓口での相談先は学事センター（学籍）</span></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
+              <a class="task-item sys-link" href="https://www.hosei.ac.jp/campuslife/guide/shinsei/shomei/jidohakko/" target="_blank" rel="noopener"><span><b>証明書の発行（公式サイト）</b> ― 成績証明書などの発行案内<br /><span class="sys-memo">証明書自動発行機（大内山校舎1階）やオンライン申請で発行できます。窓口での相談先は学部窓口（大内山校舎1階）です</span></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
               <a class="task-item sys-link" href="https://ccweb.cc.hosei.ac.jp/" target="_blank" rel="noopener"><span><b>情報システム室</b> ― パスワード・PC教室・Wi-Fiの困りごと<br /><span class="sys-memo">各システムへのリンクとマニュアルもここに集まっています。システムで困ったらまずここ</span></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
             </div>
             </div>
@@ -5788,22 +5800,20 @@ html, body{ overflow-x:hidden !important; }
               </div>
               <div class="acard">
                 <h3>窓口一覧</h3>
-                <div class="soudan-list-row"><b>学事センター<span class="soudan-open closed" data-desk-badge="gakuji"></span></b><span>2号館1階／履修・学籍・学費・成績・証明書</span><span class="soudan-row-hours">受付：平日10:00〜11:30／12:30〜15:30</span></div>
-                <div class="soudan-list-row"><b>アカデミック・アドバイザー／クラス主任<span class="soudan-open closed" data-desk-badge="advisor"></span></b><span>学科ごと／履修計画・成績・留学など学習全般の相談</span><span class="soudan-row-hours">時間は学科・教員ごとに異なります</span></div>
-                <div class="soudan-list-row"><b>グローバル教育センター<span class="soudan-open closed" data-desk-badge="global"></span></b><span>2号館1階／留学・留学奨学金</span><span class="soudan-row-hours">職員相談：平日（授業日）10:00〜11:30／12:30〜15:30・予約不要</span></div>
-                <div class="soudan-list-row"><b>学生センター<span class="soudan-open closed" data-desk-badge="gakusei"></span></b><span>2号館1階／奨学金・課外活動・寮・学生生活</span><span class="soudan-row-hours">受付：平日10:00〜11:30／12:30〜15:30（授業期間外は午後のみ）</span></div>
-                <div class="soudan-list-row"><b>キャリアセンター<span class="soudan-open closed" data-desk-badge="career"></span></b><span>2号館1階／就職・進路</span><span class="soudan-row-hours">開室：平日9:30〜17:00（11:30〜12:30は窓口対応なし）</span></div>
-                <div class="soudan-list-row"><b>健康支援（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="health"></span></b><span>ホフマン・ホール2階／体調・ケガ・病院紹介</span><span class="soudan-row-hours">受付：平日9:30〜11:30／12:30〜17:00</span></div>
-                <div class="soudan-list-row"><b>カウンセリングサービス（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="counsel"></span></b><span>10号館3階／心の悩み（予約制）</span><span class="soudan-row-hours">受付：平日9:30〜11:30／13:00〜16:30</span></div>
-                <div class="soudan-list-row"><b>障がい学生支援（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="special"></span></b><span>初回はメールで申込／合理的配慮の相談</span><span class="soudan-row-hours">対応：平日10:00〜11:30／12:30〜17:00</span></div>
-                <div class="soudan-list-row"><b>ハラスメント相談（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="harass"></span></b><span>Web 公式サイトから申込</span><span class="soudan-row-hours">申込制（窓口時間の公開なし）</span></div>
-                <div class="soudan-list-row"><b>なんでも相談窓口（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="nandemo"></span></b><span>Web 公式サイトから申込／行き先が分からないとき</span><span class="soudan-row-hours">申込制（Web 公式サイトから）</span></div>
+                <div class="soudan-list-row"><b>学部窓口<span class="soudan-open closed" data-desk-badge="gakuji"></span></b><span>大内山校舎1階／履修・学籍・学費・成績・証明書</span><span class="soudan-row-hours">受付：平日10:00〜11:30／12:30〜16:00（4月・9月は9:00〜17:00）</span></div>
+                <div class="soudan-list-row"><b>グローバル教育センター<span class="soudan-open closed" data-desk-badge="global"></span></b><span>大内山校舎2階／留学・留学奨学金</span><span class="soudan-row-hours">月～金 9:00～17:00（11:30～12:30を除く）</span></div>
+                <div class="soudan-list-row"><b>学生センター<span class="soudan-open closed" data-desk-badge="gakusei"></span></b><span>外濠校舎1階／奨学金・課外活動・寮・学生生活</span><span class="soudan-row-hours">受付：月～金 9:00～11:30・12:30～17:00（奨学金・厚生課）</span></div>
+                <div class="soudan-list-row"><b>キャリアセンター<span class="soudan-open closed" data-desk-badge="career"></span></b><span>外濠校舎2階／就職・進路</span><span class="soudan-row-hours">個別相談：平日9:00〜17:00（火曜は10:00から、予約制）</span></div>
+                <div class="soudan-list-row"><b>診療所<span class="soudan-open closed" data-desk-badge="health"></span></b><span>ボアソナード・タワー2階／体調・ケガ・健康相談</span><span class="soudan-row-hours">診療：月～金10:00〜17:00（11:30〜12:30休憩）</span></div>
+                <div class="soudan-list-row"><b>学生相談室<span class="soudan-open closed" data-desk-badge="counsel"></span></b><span>富士見坂校舎4階／心の悩み（電話で予約）</span><span class="soudan-row-hours">受付：月～金9:00〜17:00（11:30〜12:30は昼休み）</span></div>
+                <div class="soudan-list-row"><b>障がい学生支援室<span class="soudan-open closed" data-desk-badge="special"></span></b><span>外濠校舎1階／合理的配慮の相談</span><span class="soudan-row-hours">対応：月～金9:00〜17:00（11:30〜12:30を除く）</span></div>
+                <div class="soudan-list-row"><b>ハラスメント相談室<span class="soudan-open closed" data-desk-badge="harass"></span></b><span>市ヶ谷キャンパス／事前予約制</span><span class="soudan-row-hours">開室：月～金9:30〜11:30／12:30〜16:30</span></div>
               </div>
               <div class="acard">
                 <h3>情報について</h3>
-                <p>掲載情報は法政大学公式サイト「学生の相談窓口」とWeb 公式サイトの各窓口案内に基づきます（2026年11月確認）。受付時間などが変わることがあるので、行く前に公式ページで最新情報を確認してください。受付時間は学期中・平日の目安で、授業期間外や大学休業日は変わります。</p>
-                <a class="task-item sys-link" href="https://www.hosei.ac.jp/jpn/campuslife/soudan/" target="_blank" rel="noopener"><span><b>学生の相談窓口（公式）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
-                <a class="task-item sys-link" href="https://www.hosei.ac.jp/jpn/soudan/soudan_madoguchi/" target="_blank" rel="noopener"><span><b>学生相談の総合案内（Web 公式サイト）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
+                <p>掲載情報は法政大学公式サイトの各窓口案内（相談窓口のご案内・学生相談室・キャリアセンター・診療所など）に基づきます（2026年12月確認）。受付時間などが変わることがあるので、行く前に公式ページで最新情報を確認してください。受付時間は学期中・平日の目安で、授業期間外や大学休業日は変わります。</p>
+                <a class="task-item sys-link" href="https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/" target="_blank" rel="noopener"><span><b>学生の相談窓口（公式）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
+                <a class="task-item sys-link" href="https://www.hosei.ac.jp/gakusei-sodanshitsu/" target="_blank" rel="noopener"><span><b>学生相談室（公式）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
               </div>
             </div>
           </div>
@@ -7133,11 +7143,11 @@ html, body{ overflow-x:hidden !important; }
         <h2>主な出典</h2>
         <ul class="sources">
           <li>シラバス入口（公式サイト）：<a href="https://syllabus.hosei.ac.jp/" target="_blank" rel="noopener">https://syllabus.hosei.ac.jp/</a> ／ 法政シラバス シラバス参照：<a href="https://syllabus.hosei.ac.jp/" target="_blank" rel="noopener">https://syllabus.hosei.ac.jp/</a>（科目は年度2025＋登録コードで検索）</li>
-          <li>学事暦（公式サイト）：<a href="https://www.hosei.ac.jp/jpn/academic/academiccalendar/" target="_blank" rel="noopener">https://www.hosei.ac.jp/jpn/academic/academiccalendar/</a> ／ 法政大学学則：<a href="https://www.hosei.ac.jp/assets/uploads/2026/03/586e9cc478c38efa406088dc13c22b3d.pdf" target="_blank" rel="noopener">www.hosei.ac.jp 学則PDF</a></li>
-          <li>市ヶ谷キャンパス・施設：<a href="https://www.hosei.ac.jp/jpn/abouthosei/access/ichigayacampus/" target="_blank" rel="noopener">https://www.hosei.ac.jp/jpn/abouthosei/access/ichigayacampus/</a> ／ 学食・店舗：<a href="https://www.hosei.ac.jp/jpn/abouthosei/access/ichigayacampus/cafeteriashop/" target="_blank" rel="noopener">cafeteriashop</a></li>
-          <li>多摩キャンパス・マップ：<a href="https://adm.hosei.ac.jp/jpn/campus_kengaku_ad/kengaku_mejiro/" target="_blank" rel="noopener">入試情報「多摩キャンパス」</a>（公式キャンパスマップPDFの掲載元）／ 公式マップPDF：<a href="https://adm.hosei.ac.jp/assets/uploads/sites/2/2022/12/d4a5b6d16859620e20bf685bbdca7b8e.pdf" target="_blank" rel="noopener">多摩キャンパスマップ（PDF）</a> ／ アクセス：<a href="https://www.hosei.ac.jp/jpn/abouthosei/access/campus/" target="_blank" rel="noopener">キャンパスへのアクセス</a></li>
-          <li>VI・スクールカラー：<a href="https://www.hosei.ac.jp/jpn/abouthosei/hoseivi/vi/" target="_blank" rel="noopener">https://www.hosei.ac.jp/jpn/abouthosei/hoseivi/vi/</a> ／ 法政生くん：<a href="https://www.hosei.ac.jp/eng/abouthosei/hoseivi/hosein-kun/" target="_blank" rel="noopener">hosein-kun</a></li>
-          <li>課外活動（サークル）：<a href="https://www.hosei.ac.jp/jpn/campuslife/kagai/" target="_blank" rel="noopener">https://www.hosei.ac.jp/jpn/campuslife/kagai/</a> ／ FIND HOSEI：<a href="https://findhosei.jp/club-list/" target="_blank" rel="noopener">https://findhosei.jp/club-list/</a></li>
+          <li>学事暦（公式サイト）：<a href="https://www.hosei.ac.jp/campuslife/guide/gakuji/gakunenreki/daigaku/2026/" target="_blank" rel="noopener">https://www.hosei.ac.jp/campuslife/guide/gakuji/gakunenreki/daigaku/2026/</a> ／ 法政大学学則：<a href="https://www.hosei.ac.jp/hosei/disclosure/acquire/gakusoku/" target="_blank" rel="noopener">www.hosei.ac.jp 学則PDF</a></li>
+          <li>市ヶ谷キャンパス・施設：<a href="https://www.hosei.ac.jp/ichigaya/gaiyo/shisetsu/" target="_blank" rel="noopener">https://www.hosei.ac.jp/ichigaya/gaiyo/shisetsu/</a> ／ 学食・店舗：<a href="https://www.hosei.ac.jp/ichigaya/gaiyo/shop/" target="_blank" rel="noopener">https://www.hosei.ac.jp/ichigaya/gaiyo/shop/</a></li>
+          <li>多摩キャンパス・マップ：<a href="https://www.hosei.ac.jp/tama/gaiyo/" target="_blank" rel="noopener">多摩キャンパス</a>（多摩キャンパスの紹介）／ 公式マップPDF：<a href="https://www.hosei.ac.jp/application/files/6617/7381/9205/map202603_tama.pdf" target="_blank" rel="noopener">多摩キャンパスマップ（PDF）</a> ／ アクセス：<a href="https://www.hosei.ac.jp/ichigaya/access/" target="_blank" rel="noopener">キャンパスへのアクセス</a></li>
+          <li>VI・スクールカラー：<a href="https://www.hosei.ac.jp/hosei/daigakugaiyo/symbol/mark/" target="_blank" rel="noopener">https://www.hosei.ac.jp/hosei/daigakugaiyo/symbol/mark/</a></li>
+          <li>課外活動（サークル）：<a href="https://www.hosei.ac.jp/campuslife/katsudo/" target="_blank" rel="noopener">https://www.hosei.ac.jp/campuslife/katsudo/</a> ／ FIND HOSEI：<a href="https://findhosei.jp/club-list/" target="_blank" rel="noopener">https://findhosei.jp/club-list/</a></li>
           <li>Moodle学生マニュアル：<a href="https://ccweb.cc.hosei.ac.jp/userguide/general/moodle-student-manual-web/" target="_blank" rel="noopener">https://ccweb.cc.hosei.ac.jp/userguide/general/moodle-student-manual-web/</a></li>
           <li>Plus根拠：Georgia State "Pounce" RCT（Page &amp; Gehlbach, AERA Open 2017）／ Stellic 学位監査：<a href="https://www.udel.edu/students/dem/stellic/student-resources/" target="_blank" rel="noopener">udel.edu</a> ／ University of Michigan API Directory：<a href="https://documentation.its.umich.edu/node/3958" target="_blank" rel="noopener">documentation.its.umich.edu</a></li>
         </ul>
@@ -7751,7 +7761,12 @@ window.__ensureSortable = function(cb){
           ? 'アプリ版では、キャンパスに入ったときにだけ位置を確認して出席を記録します（常時追跡はしません。座標は保存・送信しません）。'
           : 'アプリ版では、閉じている間もキャンパス付近にいるかを確認して出席を記録します（座標は保存・送信しません）。') + '</p>';
         if (nativeFenceAuth === "whenInUse") html += '<p class="src-note" style="margin-top:8px">位置情報が「アプリの使用中のみ許可」のため、アプリを閉じている間の自動記録は動きません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」で、このアプリを「常に許可」にすると有効になります。</p>';
+        html += '<div class="geo-set-row"><span><span class="gs-name">位置情報の許可状態</span><span class="gs-meta">' + esc(geoAuthStatusLabel()) + '</span></span>' +
+          (geoSettingsButtonVisible() ? '<button type="button" class="geo-open-settings" id="geo-open-settings" style="margin:0">設定を開く</button>' : '') + '</div>';
         box.innerHTML = html;
+        var openBtn = document.getElementById("geo-open-settings");
+        if (openBtn) openBtn.addEventListener("click", openGeoSettings);
+        refreshGeoAuthStatus();
         var master = document.getElementById("geo-master");
         if (master) master.addEventListener("click", function(){
           if (geoEnabled){
@@ -7803,6 +7818,17 @@ window.__ensureSortable = function(cb){
         }, { timeout: 10000, maximumAge: 60000 });
       }
       function applyGeoPosition(pos){
+        /* 粗い測位（精度250m超。屋内の初回測位で起きやすい）は出席判定・
+           自動記録には使わないが、マップ表示用の現在地には採用する
+           （master80）。捨て続けると geoLastLat が null のまま永遠に
+           「位置情報未取得です。」になるため。geoKnown / geoOnCampus /
+           geoLastCheck は更新しない（判定は従来どおり精度250m以下の
+           fix でのみ行い、再測位の間隔判定も従来どおり）。 */
+        if (typeof pos.coords.accuracy === "number" && pos.coords.accuracy > 250){
+          geoLastLat = pos.coords.latitude; geoLastLon = pos.coords.longitude; geoPermDenied = false;
+          renderMapMe();
+          return;
+        }
         /* 座標はこの判定にだけ使い、どこにも保存・送信しない */
         geoOnCampus = geoOnCampusAt(pos.coords.latitude, pos.coords.longitude);
         geoKnown = true;
@@ -7925,6 +7951,93 @@ window.__ensureSortable = function(cb){
           return plugin;
         } catch (e) { return null; }
       }
+      /* 位置情報の設定画面への直リンク（master84、康裕指示）。
+         iOS では CampusFence.openAppSettings が設定アプリの当アプリ画面を
+         開く。メソッドが無い旧ビルドでは app-settings: を試す。
+         Web 版では設定を開けないため、ボタン自体を表示しない。 */
+      function geoSettingsButtonVisible(){
+        return !!nativePlatform();
+      }
+      function openGeoSettings(){
+        var plugin = campusFencePlugin();
+        if (plugin && typeof plugin.openAppSettings === "function"){
+          try { plugin.openAppSettings(); return; } catch (e) {}
+        }
+        if (nativePlatform() === "ios"){
+          try { window.location.href = "app-settings:"; } catch (e) {}
+        }
+      }
+      function geoAuthStatusLabel(){
+        if (nativeFenceAuth === "always") return "常に許可";
+        if (nativeFenceAuth === "whenInUse") return "アプリの使用中のみ許可";
+        if (nativeFenceAuth === "denied" || nativeFenceAuth === "restricted") return "許可されていません";
+        if (nativeFenceAuth === "notDetermined") return "未設定（まだ許可を求めていません）";
+        if (geoPermDenied) return "許可されていません";
+        if (!geoEnabled) return "オフ（出欠の自動記録がオフです）";
+        if (geoLastLat !== null) return "許可済み（現在地を取得できています）";
+        return "許可済み（現在地を取得中です）";
+      }
+      var geoAuthFetchAt = 0;
+      function refreshGeoAuthStatus(force){
+        var plugin = campusFencePlugin();
+        if (!plugin || typeof plugin.getAuthorizationStatus !== "function") return;
+        var now = Date.now();
+        if (!force && now - geoAuthFetchAt < 3000) return;
+        geoAuthFetchAt = now;
+        try {
+          plugin.getAuthorizationStatus().then(function(res){
+            var st = res && res.status;
+            if (typeof st === "string" && st !== nativeFenceAuth){
+              nativeFenceAuth = st;
+              renderGeoSettings(); renderMapMe();
+            }
+          }, function(){});
+        } catch (e) {}
+      }
+      /* 「常に許可」への格上げ案内（master84）。iOS の格上げプロンプトは
+         1回だけなので、説明カードで同意した時だけ出す。「あとで」は
+         14日間カードを出さない。プロンプトを一度出したらカードは
+         二度と出さない（断った場合は設定の「設定を開く」へ誘導）。 */
+      var ALWAYS_UPGRADE_KEY = "hosei-mikata-always-upgrade-v1";
+      function alwaysUpgradeState(){
+        try { return JSON.parse(localStorage.getItem(ALWAYS_UPGRADE_KEY) || "{}") || {}; }
+        catch (e) { return {}; }
+      }
+      function saveAlwaysUpgradeState(st){
+        try { localStorage.setItem(ALWAYS_UPGRADE_KEY, JSON.stringify(st)); } catch (e) {}
+      }
+      function alwaysUpgradeCardVisible(){
+        if (nativePlatform() !== "ios" || !geoEnabled) return false;
+        if (nativeFenceAuth !== "whenInUse") return false;
+        var vm = document.getElementById("view-map");
+        if (!vm || !vm.classList.contains("on")) return false;
+        var st = alwaysUpgradeState();
+        if (st.promptedAt) return false;
+        if (st.dismissedAt && Date.now() - st.dismissedAt < 14 * 24 * 3600 * 1000) return false;
+        return true;
+      }
+      function renderAlwaysUpgradeCard(){
+        var card = document.getElementById("tabmap-always-upgrade");
+        if (!card) return;
+        card.hidden = !alwaysUpgradeCardVisible();
+        if (!card.dataset.geoWired){
+          card.dataset.geoWired = "1";
+          var yes = document.getElementById("tabmap-always-yes");
+          var later = document.getElementById("tabmap-always-later");
+          if (yes) yes.addEventListener("click", function(){
+            var st = alwaysUpgradeState(); st.promptedAt = Date.now(); saveAlwaysUpgradeState(st);
+            card.hidden = true;
+            var plugin = campusFencePlugin();
+            if (plugin && typeof plugin.requestAlwaysAuthorization === "function"){
+              try { plugin.requestAlwaysAuthorization(); } catch (e) {}
+            }
+          });
+          if (later) later.addEventListener("click", function(){
+            var st = alwaysUpgradeState(); st.dismissedAt = Date.now(); saveAlwaysUpgradeState(st);
+            card.hidden = true;
+          });
+        }
+      }
       /* 「ネイティブの位置フィードが使えるか」の判定（設定画面の案内や
          測位不可メッセージの出し分けに使う）。iOS ではフェンス方式が
          本命で、フェンスプラグインが無い旧ビルドでは従来 watcher に倒す。 */
@@ -7935,9 +8048,9 @@ window.__ensureSortable = function(cb){
       function handleFenceFix(ev){
         if (!geoEnabled) return; /* OFF の間に届いた分は処理しない */
         if (!ev || typeof ev.latitude !== "number" || typeof ev.longitude !== "number") return;
-        if (typeof ev.accuracy === "number" && ev.accuracy > 250) return; /* 粗すぎる測位は記録に使わない（分からなければ記録しない） */
-        /* ワンショット実測を Web 測位と同じ形に包んで同じ経路へ */
-        applyGeoPosition({ coords: { latitude: ev.latitude, longitude: ev.longitude } });
+        /* 精度は applyGeoPosition に渡す。250m超はマップ表示のみに使い、
+           出席判定・自動記録には使わない（master80） */
+        applyGeoPosition({ coords: { latitude: ev.latitude, longitude: ev.longitude, accuracy: ev.accuracy } });
       }
       /* マップを開いた時と、位置情報設定を ON にした時だけ、iOS では
          CampusFence の単発取得（requestCurrentFix）で現在地を取りに行く
@@ -7949,7 +8062,7 @@ window.__ensureSortable = function(cb){
          プラグインにメソッドが無い旧ビルド・Web 版では何もしない
          （従来動作のまま）。返ってきた fix はフェンス入場と同じ形
          （latitude / longitude / accuracy）なので同じ入口に流す。 */
-      function nativeCurrentFix(){
+      function nativeCurrentFix(isRetry){
         if (!geoEnabled) return;
         var plugin = campusFencePlugin();
         if (!plugin || typeof plugin.requestCurrentFix !== "function") return;
@@ -7964,7 +8077,19 @@ window.__ensureSortable = function(cb){
             if (st === "denied" || st === "restricted"){
               geoPermDenied = true;
               renderGeoChip(); renderMapMe(); renderGeoSettings();
-            } else if (typeof plugin.getAuthorizationStatus === "function"){
+            }
+            /* 許可拒否以外の失敗（測位不能・タイムアウト等）は、マップを
+               開いたままなら4秒後に1回だけ再要求する（master80）。
+               再試行は1回限りで無限ループにはならない。マップを閉じた
+               場合・許可拒否が判明した場合は再要求しない。起動時に
+               測位を始めない既存ガードはそのまま。 */
+            if (!isRetry && st !== "denied" && st !== "restricted"){
+              setTimeout(function(){
+                var vm = document.getElementById("view-map");
+                if (geoEnabled && !geoPermDenied && geoLastLat === null && vm && vm.classList.contains("on")) nativeCurrentFix(true);
+              }, 4000);
+            }
+            if (st !== "denied" && st !== "restricted" && typeof plugin.getAuthorizationStatus === "function"){
               plugin.getAuthorizationStatus().then(function(res2){
                 var s2 = res2 && res2.status;
                 if (s2 === "denied" || s2 === "restricted"){
@@ -8042,7 +8167,7 @@ window.__ensureSortable = function(cb){
             if (!loc || typeof loc.latitude !== "number" || typeof loc.longitude !== "number") return;
             if (!geoEnabled) return;
             /* プラグインの {latitude, longitude} を Web 測位と同じ形に包んで同じ経路へ */
-            applyGeoPosition({ coords: { latitude: loc.latitude, longitude: loc.longitude } });
+            applyGeoPosition({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } });
           }).then(function(id){
             nativeGeoStarting = false;
             nativeGeoWatcherId = id;
@@ -8159,8 +8284,18 @@ window.__ensureSortable = function(cb){
             state === "in" ? "現在地：出席圏内（市ヶ谷キャンパス内）です。" :
             "現在地：出席圏外（市ヶ谷キャンパスの外）です。";
         }
+        var openBtn = document.getElementById("tabmap-open-settings");
+        if (openBtn){
+          openBtn.hidden = !((state === "denied" || state === "nofix") && geoSettingsButtonVisible());
+          if (!openBtn.dataset.geoWired){
+            openBtn.dataset.geoWired = "1";
+            openBtn.addEventListener("click", openGeoSettings);
+          }
+        }
+        renderAlwaysUpgradeCard();
       }
       function mapGeoOnOpen(){
+        refreshGeoAuthStatus(true);
         renderMapMe();
         if (geoEnabled){
           geoFetchPosition(false);
@@ -16352,28 +16487,27 @@ function __splitGrading(rows){
         });
       });
       var SOUDAN_ITEMS = [
-        { dkey:"gakuji", desk:"学事センター／アカデミック・アドバイザー", place:"学事センター：2号館1階", how:"手続きや制度のことは学事センターへ。履修計画・成績など学習全般の相談は、各学科のアカデミック・アドバイザーやクラス主任（教員）が受けています", url:"https://www.hosei.ac.jp/jpn/academic/", link:"授業履修／教務（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#study", subLink:"公式ページの「学業・留学など」へ" },
-        { dkey:"gakuji", desk:"学事センター", place:"2号館1階", how:"学籍（休学・退学など）・学費・証明書の窓口です。証明書はオンライン申請や自動発行機も使えます", url:"https://www.hosei.ac.jp/jpn/academic/", link:"授業履修／教務（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#study", subLink:"公式ページの「学業・留学など」へ" },
-        { dkey:"global", desk:"グローバル教育センター", place:"2号館1階", how:"職員への相談は2号館1階・予約不要（平日の授業日10:00〜11:30／12:30〜15:30）。専門の留学カウンセラーはLLC（6号館1階）で予約制。語学の学びの相談もLLCです", url:"https://www.hosei.ac.jp/jpn/studyabroad/international/studyabroad-counseling/study-abroad-counseling", link:"留学カウンセリング（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#study", subLink:"公式ページの「学業・留学など」へ" },
-        { dkey:"gakusei", desk:"学生センター", place:"2号館1階", how:"窓口・相談フォーム・電話で申し込めます（平日10:00〜11:30／12:30〜15:30）。課外活動・寮のほか、対人トラブルなど学生生活の困りごとも相談できます", url:"https://www.hosei.ac.jp/jpn/studentsupport/centerforstudentaffairs/", link:"学生センターの学生相談（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#studentlife", subLink:"公式ページの「課外活動・奨学金・寮」へ" },
-        { dkey:"career", desk:"キャリアセンター", place:"2号館1階", how:"個別相談はWeb（WEBキャリアセンター）から申し込みます。就活年次でなくても、1年生から利用できます", url:"https://www.hosei.ac.jp/jpn/career/", link:"キャリア・就職支援（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#career", subLink:"公式ページの「就職・進路」へ" },
-        { dkey:"health", desk:"健康支援（ウェルネスセンター）", place:"ホフマン・ホール2階", how:"平日9:30〜11:30／12:30〜17:00。医師との面談は予約制（窓口か電話で予約）。応急処置は昼休み時間も対応しています", url:"https://www.hosei.ac.jp/jpn/soudan/healthcare/service/", link:"健康支援の利用案内（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#bodyandmind", subLink:"公式ページの「心と身体」へ" },
-        { dkey:"counsel", desk:"カウンセリングサービス（ウェルネスセンター）", place:"10号館3階", how:"予約制です。公認心理師・臨床心理士と一緒に、直面している課題を考えます", url:"https://www.hosei.ac.jp/jpn/soudan/counsel/", link:"カウンセリングサービス（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#bodyandmind", subLink:"公式ページの「心と身体」へ" },
-        { dkey:"special", desk:"障がい学生支援（ウェルネスセンター）", place:"初回の相談申込はメールで", how:"初回はメールでの相談申込が原則です（学生番号・氏名・障がい名・相談したい内容を明記）。学生本人と大学が話し合い、可能な「合理的配慮」を提供します。支援開始まで1〜2か月かかることもあるので、早めの相談が安心です", url:"https://www.hosei.ac.jp/jpn/soudan/specialneeds/", link:"障がい学生支援（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#disabled", subLink:"公式ページの「障がいのある学生への支援」へ" },
-        { dkey:"harass", desk:"ハラスメント相談（ウェルネスセンター）", place:"申し込みはWeb 公式サイトから", how:"セクシュアル／アカデミック／パワーなどのハラスメントの相談。学外の相談窓口も設置されています", url:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#harassment", link:"公式ページの「ハラスメント」へ（その場所に直接表示）", sub:"https://www.hosei.ac.jp/jpn/soudan/soudan_madoguchi/", subLink:"学生相談の総合案内（公式サイト）" },
-        { dkey:"nandemo", desk:"なんでも相談窓口（ウェルネスセンター）", place:"申し込みはWeb 公式サイトから", how:"「相談すべき部署が分からない」ときのための窓口。内容に応じて、学内の各相談窓口や学外の相談機関につないでくれます", url:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#informationservice", link:"公式ページの「なんでも相談窓口」へ（その場所に直接表示）", sub:"https://www.hosei.ac.jp/jpn/soudan/soudan_madoguchi/", subLink:"学生相談の総合案内（公式サイト）" }
+        { dkey:"gakuji", desk:"学部窓口", place:"大内山校舎1階", how:"履修登録・成績・試験など正課授業の手続きは、所属学部の学部窓口（大内山校舎1階）へ。学習内容の相談は各教員のオフィスアワーを利用してください", url:"https://www.hosei.ac.jp/campuslife/guide/jugyo/risyu_seiseki", link:"履修・成績（公式サイト）を開く", sub:"https://syllabus.hosei.ac.jp/", subLink:"WEBシラバスを開く" },
+        { dkey:"gakuji", desk:"学部窓口", place:"大内山校舎1階", how:"休学・退学の手続きや学費のことは所属学部の学部窓口（大内山校舎1階）へ。証明書の多くは大内山校舎1階の証明書自動発行機で発行できます（月～金 9:00～21:00、土 9:00～17:00）", url:"https://www.hosei.ac.jp/campuslife/guide/shinsei/kyugaku/gakubu/", link:"休学・退学の手続き（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/guide/shinsei/shomei/jidohakko/", subLink:"証明書自動発行機について" },
+        { dkey:"global", desk:"グローバル教育センター", place:"大内山校舎2階（市ヶ谷・国際交流課）", how:"留学の相談は市ヶ谷・大内山校舎2階の国際交流課へ（月～金 9:00～17:00、11:30～12:30を除く）。メール・電話・オンライン（Zoom）での相談も受け付けています。語学の学びの相談は同じく大内山校舎2階のGラウンジです", url:"https://www.global.hosei.ac.jp/contact/", link:"グローバル教育センター（公式サイト）を開く", sub:"https://www.global.hosei.ac.jp/", subLink:"グローバル教育センターのトップへ", extra:{ dkey:"mikata", desk:"留学生のミカタ", place:"オンライン（LINE・Zoom）", how:"フィリピン・セブ島専門の留学エージェント（学外サービス）。お客様からの手数料は0円で、1週間から留学できます。学校選び・費用の相談と見積もりは無料です", url:"https://ryugakuseinomikata.com/", link:"留学生のミカタの公式サイトを開く", sub:"https://lin.ee/qZWPiWD", subLink:"公式LINEで無料相談する" } },
+        { dkey:"gakusei", desk:"学生センター", place:"外濠校舎1階", how:"奨学金の相談は学生センター厚生課（外濠校舎1階）へ。サークル・課外活動や寮、学生生活の困りごとも学生センターで相談できます", url:"https://www.hosei.ac.jp/campuslife/shogaku/", link:"奨学金制度（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/katsudo/", subLink:"課外活動（公式サイト）を開く" },
+        { dkey:"career", desk:"キャリアセンター", place:"外濠校舎2階", how:"個別相談は予約制です（キャリア就職システムから予約。平日9:00〜17:00、火曜は10:00から）。就活年次でなくても、1年生から利用できます", url:"https://www.hosei.ac.jp/careercenter/", link:"キャリアセンター（公式サイト）を開く", sub:"https://www.hosei.ac.jp/careercenter/riyo/toiawase/", subLink:"お問い合わせ（場所・電話番号）へ" },
+        { dkey:"health", desk:"診療所", place:"ボアソナード・タワー2階", how:"体調不良やケガのときは市ヶ谷診療所へ。診療は月～金 10:00～17:00（11:30～12:30休憩、受付は終了15分前まで）、土曜休診。受診時は学生証とマイナ保険証を持参してください", url:"https://www.hosei.ac.jp/campuslife/support/kenko_sodan/sinryo/riyoannai/", link:"診療所利用案内（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/support/kenko_sodan/sinryo/", subLink:"診療所について" },
+        { dkey:"counsel", desk:"学生相談室", place:"富士見坂校舎4階", how:"心のモヤモヤは学生相談室でカウンセラーと一緒に考えられます。受付・相談は月～金 9:00～17:00（11:30～12:30は昼休み）。電話での予約が確実です", url:"https://www.hosei.ac.jp/gakusei-sodanshitsu/", link:"学生相談室（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/", subLink:"相談窓口の一覧へ" },
+        { dkey:"special", desk:"障がい学生支援室", place:"外濠校舎1階", how:"障がいのある学生の修学支援を行っています。支援内容は面談をしながら個々に決めます。まずは電話・メールで相談してください（月～金 9:00～17:00、11:30～12:30を除く）。早めの相談が安心です", url:"https://www.hosei.ac.jp/shogai_shienshitsu/", link:"障がい学生支援室（公式サイト）を開く", sub:"https://www.hosei.ac.jp/shogai_shienshitsu/map/", subLink:"バリアフリーマップへ" },
+        { dkey:"harass", desk:"ハラスメント相談室", place:"市ヶ谷キャンパス", how:"専門相談員が相談を受け付けています。相談者の意向を尊重し、承諾なしに内容を外部に漏らすことはありません。面談は事前予約制で、相談申込書の提出が必要です", url:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/harassment/", link:"ハラスメント相談室（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/", subLink:"相談窓口の一覧へ" },
+        { dkey:"counsel", desk:"学生相談室", place:"富士見坂校舎4階", how:"「相談すべき部署が分からない」ときは学生相談室へ。大学生活で直面するさまざまな問題について一緒に考え、内容に応じて学内の各相談窓口につないでくれます", url:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/", link:"相談窓口の一覧（公式サイト）を開く", sub:"https://www.hosei.ac.jp/gakusei-sodanshitsu/", subLink:"学生相談室（公式サイト）を開く" }
       ];
       var SOUDAN_DESKS = {
-        gakuji:  { hours:"平日10:00〜11:30／12:30〜15:30", ranges:[[600,690],[750,930]] },
-        advisor: { hours:"時間は学科・教員ごとに異なります", ranges:null, neutral:"学科ごと" },
-        global:  { hours:"平日（授業日）10:00〜11:30／12:30〜15:30", ranges:[[600,690],[750,930]] },
-        gakusei: { hours:"平日10:00〜11:30／12:30〜15:30（授業期間外は午後のみ）", ranges:[[600,690],[750,930]] },
-        career:  { hours:"開室 平日9:30〜17:00（11:30〜12:30は窓口対応なし）", ranges:[[570,1020]], mid:[690,750,"開室中（窓口は12:30から）"] },
-        health:  { hours:"平日9:30〜11:30／12:30〜17:00", ranges:[[570,690],[750,1020]], mid:[690,750,"応急処置のみ対応"] },
-        counsel: { hours:"平日9:30〜11:30／13:00〜16:30（予約制）", ranges:[[570,690],[780,990]] },
-        special: { hours:"対応 平日10:00〜11:30／12:30〜17:00", ranges:[[600,690],[750,1020]] },
-        harass:  { hours:"申込制（Web 公式サイトから）", ranges:null, neutral:"申込制" },
-        nandemo: { hours:"申込制（Web 公式サイトから）", ranges:null, neutral:"申込制" }
+        gakuji:  { hours:"平日 10:00〜11:30／12:30〜16:00（4月・9月は9:00〜17:00）", ranges:[[600,690],[750,960]], mid:[690,750,"休憩中（12:30から）"] },
+        global:  { hours:"月～金 9:00～17:00（11:30～12:30を除く）", ranges:[[540,690],[750,1020]] },
+        gakusei: { hours:"月～金 9:00～11:30・12:30～17:00（奨学金・厚生課）", ranges:[[540,690],[750,1020]] },
+        career:  { hours:"個別相談 平日 9:00〜17:00（火曜は10:00から、予約制）", ranges:[[540,1020]] },
+        health:  { hours:"診療 月～金 10:00〜17:00（11:30～12:30休憩）", ranges:[[600,690],[750,1020]], mid:[690,750,"休憩中（診療は12:30から）"] },
+        counsel: { hours:"月～金 9:00〜17:00（11:30〜12:30は昼休み）", ranges:[[540,690],[750,1020]], mid:[690,750,"昼休み（相談は12:30から）"] },
+        special: { hours:"月～金 9:00〜17:00（11:30〜12:30を除く）", ranges:[[540,690],[750,1020]] },
+        harass:  { hours:"月～金 9:30〜11:30／12:30〜16:30（事前予約制）", ranges:[[570,690],[750,990]] },
+        mikata:  { hours:"対応 8:00〜24:00", ranges:null, neutral:"オンライン" }
       };
       function soudanStatus(key){
         var d = SOUDAN_DESKS[key]; if (!d) return null;
@@ -16418,7 +16552,13 @@ function __splitGrading(rows){
             '<div class="soudan-row"><span>受付時間</span><b>' + (SOUDAN_DESKS[item.dkey] ? SOUDAN_DESKS[item.dkey].hours : '') + '</b></div>' +
             '<p class="soudan-how">' + item.how + '</p>' +
             '<a class="soudan-link" href="' + item.url + '" target="_blank" rel="noopener">' + item.link + '</a>' +
-            (item.sub ? '<br /><a class="soudan-link sub" href="' + item.sub + '" target="_blank" rel="noopener">' + item.subLink + '</a>' : '');
+            (item.sub ? '<br /><a class="soudan-link sub" href="' + item.sub + '" target="_blank" rel="noopener">' + item.subLink + '</a>' : '') +
+            (item.extra ? '<div class="soudan-extra"><div class="soudan-desk"><span>' + item.extra.desk + ' <span class="soudan-tag">学外</span></span>' + soudanBadgeHTML(item.extra.dkey) + '</div>' +
+            '<div class="soudan-row"><span>場所・申込</span><b>' + item.extra.place + '</b></div>' +
+            '<div class="soudan-row"><span>受付時間</span><b>' + (SOUDAN_DESKS[item.extra.dkey] ? SOUDAN_DESKS[item.extra.dkey].hours : '') + '</b></div>' +
+            '<p class="soudan-how">' + item.extra.how + '</p>' +
+            '<a class="soudan-link" href="' + item.extra.url + '" target="_blank" rel="noopener">' + item.extra.link + '</a>' +
+            (item.extra.sub ? '<br /><a class="soudan-link sub" href="' + item.extra.sub + '" target="_blank" rel="noopener">' + item.extra.subLink + '</a>' : '') + '</div>' : '');
           box.classList.add("on");
         });
       });
