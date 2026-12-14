@@ -868,6 +868,18 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
 /// Optional while `record.lastEvent` is not. The emergency kill
 /// switch (campusFence.monitor.disabled.v1, plugin class above)
 /// is kept.
+///
+/// final33 — MAIN-ACTOR CREATION (.ips-proven): the three device
+/// crash logs App-2026-12-15-021537 / 021546 / 021551 (build 33,
+/// 2026-12-15 02:15 JST) are all the same EXC_CRASH/SIGABRT: an
+/// NSAssertionHandler failure inside CLMonitor.init, on a thread
+/// whose queue is com.apple.root.user-initiated-qos.cooperative
+/// — the monitor was created from a Swift Concurrency
+/// cooperative-pool task, the final32 creation shape. Sophia
+/// round60 and Aoyama master62 root their creation chains in
+/// main-queue plugin calls; final33 pins Hosei's creation to
+/// the MainActor explicitly, so CLMonitor.init runs on the main
+/// thread (see ensureMonitor).
 @available(iOS 17.0, *)
 actor CampusMonitorHelper {
     /// Called on the main queue for each monitor event: kind is
@@ -1035,7 +1047,17 @@ actor CampusMonitorHelper {
             }
         }
         let name = self.name
-        let task = Task<CLMonitor, Never> { await CLMonitor(name) }
+        // final33: the creation task is MainActor-isolated, so
+        // CLMonitor.init executes on the main thread (main
+        // queue, run loop present). The .ips logs prove the
+        // final32 shape — a plain Task, i.e. the cooperative
+        // thread pool — dies inside CLMonitor.init on a
+        // CoreLocation assertion (see the helper header).
+        // Single-flight is unchanged: this task is stored
+        // synchronously and concurrent callers await it.
+        let task = Task<CLMonitor, Never> { @MainActor in
+            await CLMonitor(name)
+        }
         monitorTask = task
         let created = await task.value
         monitor = created
