@@ -100,6 +100,13 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// every register / foreground resume and judges each event by its
     /// own timestamp. Capped at 100 events (oldest dropped).
     private let defaultsEventsKey = "campusFence.events.v1"
+    /// Persisted "was running" flags for SLC / CLMonitor (final32,
+    /// Sophia round60 / Aoyama master62 shape and key names): on a
+    /// relaunch they are restored only when they were running
+    /// before the process died, instead of being started
+    /// unconditionally by every region-monitoring restore.
+    private let defaultsSLCKey = "campusFence.slc.v1"
+    private let defaultsMonitorKey = "campusFence.clmonitor.v1"
 
     private let manager = CLLocationManager()
     private var managerReady = false
@@ -200,6 +207,8 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
                 self.manager.requestAlwaysAuthorization()
             }
             let monitoring = self.startMonitoring(regions: regions)
+            self.startSlcIfNeeded()
+            self.startMonitorIfNeeded()
             // If we are already inside a fence, that counts as an entry.
             for region in self.monitoredRegions(ours: regions) {
                 self.manager.requestState(for: region)
@@ -275,7 +284,9 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
                 self.startMonitorIfNeeded()
                 let helper = self.monitorHelper()
                 let conditions = self.monitorConditions()
-                Task { await helper.reconcile(conditions: conditions) }
+                // final32: reconcileIfStarted — a state query
+                // never creates a monitor (Aoyama master62 rule).
+                Task { await helper.reconcileIfStarted(conditions: conditions) }
             }
             call.resolve(["status": Self.authString(self.manager.authorizationStatus), "monitor": available])
         }
@@ -381,6 +392,16 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         let regions = persistedRegions()
         guard !regions.isEmpty else { return }
         _ = startMonitoring(regions: regions)
+        // final32: SLC / CLMonitor restore only when they were
+        // running before this process died (persisted flags,
+        // Sophia round60 / Aoyama master62 shape). startMonitoring
+        // itself no longer starts them unconditionally.
+        if UserDefaults.standard.bool(forKey: defaultsSLCKey) {
+            startSlcIfNeeded()
+        }
+        if UserDefaults.standard.bool(forKey: defaultsMonitorKey) {
+            startMonitorIfNeeded()
+        }
         if requestState {
             for region in monitoredRegions(ours: regions) {
                 manager.requestState(for: region)
@@ -401,8 +422,6 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             manager.startMonitoring(for: region)
             count += 1
         }
-        startSlcIfNeeded()
-        startMonitorIfNeeded()
         return count
     }
 
@@ -414,13 +433,17 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// user's setting and the single source of truth).
     private func startSlcIfNeeded() {
         guard UserDefaults.standard.bool(forKey: defaultsEnabledKey) else { return }
-        let status = manager.authorizationStatus
-        guard status == .authorizedAlways || status == .authorizedWhenInUse else { return }
+        // final32: Always only (Sophia round60 / Aoyama master62
+        // shape). Under WhenInUse SLC can never relaunch a
+        // terminated app, so the proven shapes do not start it;
+        // final31 also started it under WhenInUse.
+        guard manager.authorizationStatus == .authorizedAlways else { return }
         guard CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }
         if !slcStarted {
             manager.startMonitoringSignificantLocationChanges()
             slcStarted = true
         }
+        UserDefaults.standard.set(true, forKey: defaultsSLCKey)
     }
 
     private func stopSlc() {
@@ -428,6 +451,7 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             manager.stopMonitoringSignificantLocationChanges()
             slcStarted = false
         }
+        UserDefaults.standard.set(false, forKey: defaultsSLCKey)
     }
 
     // MARK: - CLMonitor (iOS 17+, master89)
@@ -445,11 +469,16 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         // the CLCircularRegion + SLC path keeps working.
         if UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1") { return }
         guard UserDefaults.standard.bool(forKey: defaultsEnabledKey) else { return }
-        let status = manager.authorizationStatus
-        guard status == .authorizedAlways || status == .authorizedWhenInUse else { return }
+        // final32: Always only (Sophia round60 / Aoyama master62
+        // shape — background relaunch and record keeping need
+        // Always; under WhenInUse the fences + requestState cover
+        // the launch path). final31 also started the monitor
+        // under WhenInUse.
+        guard manager.authorizationStatus == .authorizedAlways else { return }
         guard !monitorStarted else { return }
         if #available(iOS 17.0, *) {
             monitorStarted = true
+            UserDefaults.standard.set(true, forKey: defaultsMonitorKey)
             let helper = monitorHelper()
             let conditions = monitorConditions()
             Task { await helper.start(conditions: conditions) }
@@ -463,6 +492,7 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// references. The persisted monitor stays registered with
     /// iOS, dormant, and a later registerFences re-subscribes.
     private func stopMonitor(regionIds: [String]) {
+        UserDefaults.standard.set(false, forKey: defaultsMonitorKey)
         guard monitorStarted else { return }
         monitorStarted = false
         if #available(iOS 17.0, *) {
@@ -698,7 +728,11 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         }
         // No one-shot fix in flight: this delivery is a Significant
         // Location Change wake (master88) — either a live delivery or
-        // the delivery that relaunched a terminated app. The SLC
+        // the delivery that relaunched a terminated app. final32:
+        // only while SLC monitoring is actually running (Sophia /
+        // Aoyama gate on their slcActive flag); a stray delivery
+        // with SLC off is ignored instead of re-running the
+        // restore + one-shot machinery. The SLC
         // location is coarse, so its coordinates are discarded here:
         // persist only a timestamp-only `slc` event (the JS side uses
         // it as a drain/recheck trigger), make sure the fences are
@@ -706,7 +740,7 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         // the usual machinery. Only that fix — after the normal
         // accuracy gate on the JS side — can become attendance
         // evidence.
-        guard let location = locations.last else { return }
+        guard slcStarted, let location = locations.last else { return }
         persistEvent([
             "type": "slc",
             "ts": NSNumber(value: Int(location.timestamp.timeIntervalSince1970 * 1000))
@@ -742,9 +776,14 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             // Permission arrived (or was upgraded) after registration:
             // start monitoring the persisted fences now. No requestState
             // here — the JS foreground flow does its own immediate check.
-            // restoreMonitoringIfNeeded -> startMonitoring also starts
-            // SLC (master88).
             restoreMonitoringIfNeeded(requestState: false)
+            // An upgrade to Always also unlocks SLC wake-ups and
+            // CLMonitor (final32, Sophia round60 / Aoyama master62
+            // shape).
+            if status == .authorizedAlways {
+                startSlcIfNeeded()
+                startMonitorIfNeeded()
+            }
         }
     }
 
@@ -878,8 +917,13 @@ actor CampusMonitorHelper {
         if eventsTask != nil { return }
         eventsGeneration += 1
         let generation = eventsGeneration
-        eventsTask = Task {
-            await self.consumeEvents(conditions: conditions, generation: generation)
+        // final32: Sophia round60's capture form — [weak self]
+        // into the isolated consumeEvents method (final31 used a
+        // strong capture; the loop itself has lived in the
+        // isolated method since final31, so this is now exactly
+        // the proven shape).
+        eventsTask = Task { [weak self] in
+            await self?.consumeEvents(conditions: conditions, generation: generation)
         }
     }
 
@@ -929,13 +973,32 @@ actor CampusMonitorHelper {
     /// the conditions and reports every condition whose persisted
     /// record's last event is satisfied (subject to the baseline
     /// guard in reconcileRecords).
-    func reconcile(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) {
-        Task { [weak self] in
-            guard let self = self else { return }
-            let monitor = await self.ensureMonitor()
-            await self.addConditions(monitor: monitor, conditions: conditions)
-            await self.reconcileRecords(monitor: monitor, conditions: conditions)
+    ///
+    /// final32: this NEVER creates a monitor (Aoyama master62's
+    /// rule for fetchLastState, applied to Hosei's reconcile):
+    /// final31's reconcile() called ensureMonitor(), so a JS
+    /// state query could create a CLMonitor on demand, outside
+    /// the start() lifecycle. reconcileIfStarted reconciles only
+    /// against a monitor start() already created, or one whose
+    /// creation is already in flight; when neither exists it
+    /// returns without doing anything.
+    func reconcileIfStarted(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) async {
+        guard let monitor = await existingMonitor() else { return }
+        await addConditions(monitor: monitor, conditions: conditions)
+        await reconcileRecords(monitor: monitor, conditions: conditions)
+    }
+
+    /// The process's existing monitor, or the one whose creation
+    /// is already in flight; nil when neither exists. Never
+    /// creates (Aoyama master62 fetchLastState semantics).
+    private func existingMonitor() async -> CLMonitor? {
+        if let existing = monitor { return existing }
+        if let task = monitorTask {
+            let created = await task.value
+            if monitor == nil { monitor = created }
+            return created
         }
+        return nil
     }
 
     /// Stops consuming events. Deliberately removes NOTHING: no
