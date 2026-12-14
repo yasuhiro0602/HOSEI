@@ -142,6 +142,37 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// launch is the suspected every-launch crash site).
     private static let monitorName = "campusFence.monitor.v2"
     private var monitorStarted = false
+
+    /// final34 — CLMonitor DISABLED BY DEFAULT (source-level
+    /// gate). Builds 33-35 all died the same death on device
+    /// (.ips App-2026-12-15-021537 / 025658 / 033518):
+    /// EXC_CRASH/SIGABRT from an NSAssertionHandler failure
+    /// inside CLMonitor.init, faulting on the cooperative
+    /// thread pool. Build 35 (final33) still crashed with the
+    /// creation task MainActor-pinned — the pin did not change
+    /// the creation context on a real device (faulting queue
+    /// and App frame layout unchanged). final34 therefore
+    /// stops calling the creation path at all: this constant
+    /// is a compile-time `false`, and every route that could
+    /// reach CLMonitor creation funnels through
+    /// `monitorGateClosed` below. The CLMonitor code itself
+    /// (helper, v2 name, baseline guard, MainActor creation)
+    /// is kept intact and unreachable, so re-enabling is a
+    /// one-line flip once a creation context is proven on a
+    /// real device. Attendance judgement continues on the
+    /// pre-CLMonitor path: CLCircularRegion fences (12) +
+    /// SLC + the Web-side evidence-log judgement — the
+    /// master85-88 design that shipped through final22 and
+    /// never crashed at launch.
+    private static let clMonitorEnabled = false
+
+    /// True whenever CLMonitor must not be created or
+    /// started: the final34 source-level gate is closed, or
+    /// the runtime kill switch (crashfix-20261214) was set.
+    private var monitorGateClosed: Bool {
+        !Self.clMonitorEnabled
+            || UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1")
+    }
     private var monitorHelperHolder: Any?
 
     /// Fixes that arrived while no JS listener was attached yet
@@ -278,8 +309,12 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             guard let self = self else { return call.resolve(["status": "unknown", "monitor": false]) }
             self.ensureManager()
             var available = false
+            // final34: while the CLMonitor gate is closed this
+            // resolves monitor=false — the same contract as
+            // iOS < 17 and the pre-final23 builds — and the
+            // helper is not even instantiated.
             if #available(iOS 17.0, *),
-               !UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1") {
+               !self.monitorGateClosed {
                 available = true
                 self.startMonitorIfNeeded()
                 let helper = self.monitorHelper()
@@ -463,11 +498,15 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// missed, and then consumes the monitor's event stream for the
     /// rest of the run. On iOS < 17 this does nothing.
     private func startMonitorIfNeeded() {
-        // crashfix-20261214: emergency kill switch for the CLMonitor
-        // path. Setting this UserDefaults key (e.g. from a future JS
-        // bridge or a support build) disables CLMonitor entirely;
-        // the CLCircularRegion + SLC path keeps working.
-        if UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1") { return }
+        // final34: gated OFF by default (monitorGateClosed =
+        // the compile-time gate, OR the crashfix-20261214 kill
+        // switch campusFence.monitor.disabled.v1). This method
+        // is the ONLY caller of the helper's start(), which is
+        // the only path that creates a CLMonitor — so while
+        // the gate is closed, no CLMonitor is ever created in
+        // this build. The CLCircularRegion + SLC path keeps
+        // working.
+        if monitorGateClosed { return }
         guard UserDefaults.standard.bool(forKey: defaultsEnabledKey) else { return }
         // final32: Always only (Sophia round60 / Aoyama master62
         // shape — background relaunch and record keeping need
@@ -880,6 +919,20 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
 /// main-queue plugin calls; final33 pins Hosei's creation to
 /// the MainActor explicitly, so CLMonitor.init runs on the main
 /// thread (see ensureMonitor).
+///
+/// final34 — GATED OFF BY DEFAULT: build 35 (final33) crashed
+/// on device with the identical signature (.ips
+/// App-2026-12-15-033518: CLMonitor.init assertion, faulting
+/// queue still com.apple.root.user-initiated-qos.cooperative),
+/// so the MainActor pin did not take effect on device. The
+/// plugin class now gates this whole path off
+/// (`clMonitorEnabled = false` / `monitorGateClosed`):
+/// startMonitorIfNeeded() — the only caller of this helper's
+/// start() — returns before the helper is used, and
+/// checkMonitorStates reports monitor=false. This helper is
+/// unreachable in final34 and is kept only so the path can
+/// be re-enabled deliberately once a creation context is
+/// proven on a real device.
 @available(iOS 17.0, *)
 actor CampusMonitorHelper {
     /// Called on the main queue for each monitor event: kind is
