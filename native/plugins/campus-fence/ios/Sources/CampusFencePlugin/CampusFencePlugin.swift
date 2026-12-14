@@ -111,7 +111,8 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
 
     /// CLMonitor state (master89, iOS 17+ only). The monitor name is
     /// fixed so the SAME persisted monitor (conditions + records) is
-    /// recreated on every launch.
+    /// recreated on every launch. final31: the name moved to v2 and
+    /// the v1 monitor is left completely untouched (see monitorName).
     ///
     /// final26: the helper is stored as Any because its type does not
     /// exist on the iOS 15 deployment target; every access is inside
@@ -126,7 +127,13 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// crash-audit form — its state is serialized and monitor
     /// creation is single-flight); call sites hand it plain values
     /// via Task { await ... }.
-    private static let monitorName = "campusFence.monitor.v1"
+    /// final31: the monitor name is NEW (v2). The v1 monitor,
+    /// created by the master89–final30 builds, is never touched
+    /// again — not opened, not deleted, not re-registered
+    /// (Aoyama master62 finding: a new build that opens the old
+    /// monitor and cleans up its persisted conditions/records at
+    /// launch is the suspected every-launch crash site).
+    private static let monitorName = "campusFence.monitor.v2"
     private var monitorStarted = false
     private var monitorHelperHolder: Any?
 
@@ -449,16 +456,18 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         }
     }
 
-    /// Stops the CLMonitor lifecycle and removes its conditions
-    /// (unregisterFences). The persisted monitor itself is keyed by
-    /// name in iOS; removing the conditions is what stops future
-    /// events for these fences.
+    /// Stops the CLMonitor lifecycle (unregisterFences). final31:
+    /// the helper's conditions are deliberately NOT removed — no
+    /// condition-removal calls exist anymore (Aoyama master62
+    /// form); stopping only cancels event consumption and drops
+    /// references. The persisted monitor stays registered with
+    /// iOS, dormant, and a later registerFences re-subscribes.
     private func stopMonitor(regionIds: [String]) {
         guard monitorStarted else { return }
         monitorStarted = false
         if #available(iOS 17.0, *) {
             if let helper = monitorHelperHolder as? CampusMonitorHelper {
-                Task { await helper.stop(ids: regionIds) }
+                Task { await helper.stop() }
             }
         }
         monitorHelperHolder = nil
@@ -775,37 +784,51 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     }
 }
 
-// MARK: - CLMonitor helper (iOS 17+, final30: actor form)
+// MARK: - CLMonitor helper (iOS 17+, final31: fresh monitor / no removal / baseline)
 
 /// Owns every CLMonitor interaction for CampusFencePlugin.
 ///
-/// final30 — aligned with Sophia's round59 crash-audit form: the
-/// helper is now an ACTOR. As a plain class (final28/29 form) its
-/// state (monitor / eventsTask / sessionHolder) could be mutated
-/// from several executors at once: the start() task and the
-/// reconcile() task both entered ensureMonitor(), whose
-/// check-then-create spanned the `await CLMonitor(name)`
-/// suspension, so at launch (when registerFences -> start and
-/// checkMonitorStates -> reconcile race in) TWO monitors with the
-/// same name could be created in one process, and the
-/// unsynchronized property access was itself a data race. As an
-/// actor, every synchronous check-and-set segment is serialized,
-/// and monitor creation is single-flight via a stored Task. (The
-/// monitorTask construct rejected in the final28 audit was
-/// crashfix carrying the monitor OUT of an async function as a
-/// Task value across isolation boundaries; here the task never
-/// leaves the actor — plugin call sites only await the helper's
-/// methods and receive plain values.)
+/// final31 — crash response aligned with Aoyama master62 and
+/// Sophia round60:
+/// - FRESH MONITOR NAME: the plugin now uses
+///   `campusFence.monitor.v2`. The previous builds' monitor
+///   (`campusFence.monitor.v1`) accumulated persisted records
+///   under older code shapes; the Aoyama finding was that a new
+///   build which opens that old monitor and cleans up (removes)
+///   its conditions crashes at the same place on every launch.
+///   final31 therefore NEVER instantiates a CLMonitor under the
+///   old name: it is not opened, not deleted, not
+///   re-registered. iOS keeps it dormant.
+/// - NO CONDITION REMOVAL ANYWHERE: there is no
+///   `monitor.remove` call in this file. stop() only cancels
+///   the events task and drops references (Aoyama master62
+///   form). The CLCircularRegion path is unchanged.
+/// - SINGLE CREATION: the helper is an actor; monitor creation
+///   is single-flight via a stored Task (final30 form kept).
+/// - EVENTS LOOP IN AN ISOLATED METHOD (Sophia round60 form):
+///   the loop runs in `consumeEvents(...)`, an actor-isolated
+///   method, with an `eventsGeneration` counter so a stale
+///   consumer winding down cannot clear a fresh consumer's
+///   eventsTask. (final30 ran the loop inside the Task closure
+///   in Sophia round59's shape; round59 failed Sophia's CI and
+///   round60 moved the loop out — final31 follows round60.)
+/// - BASELINE-FIRST-READ (Aoyama master62 form): the first
+///   record ever read from the fresh monitor for a condition
+///   only establishes a baseline (stored in UserDefaults) and
+///   is NEVER reported: it is the monitor's initial state
+///   evaluation produced by the name switch itself, not an
+///   entry or exit the user made. The same record read again
+///   stays suppressed; only a record that CHANGES afterwards
+///   is a real transition and is reported.
 ///
 /// Handlers are injected at init — there are no mutable handler
 /// properties to race on — and are only ever invoked on the main
 /// queue. `monitor.add` is awaited without `try`, the events
 /// stream is consumed with `for try await` inside do/catch
 /// (CLMonitor.Events is a throwing sequence), `record(for:)` is
-/// Optional while `record.lastEvent` is not, and eventsTask is
-/// cleared when the stream ends for ANY reason so a later start()
-/// can resubscribe. The emergency kill switch
-/// (campusFence.monitor.disabled.v1, plugin class above) is kept.
+/// Optional while `record.lastEvent` is not. The emergency kill
+/// switch (campusFence.monitor.disabled.v1, plugin class above)
+/// is kept.
 @available(iOS 17.0, *)
 actor CampusMonitorHelper {
     /// Called on the main queue for each monitor event: kind is
@@ -823,11 +846,21 @@ actor CampusMonitorHelper {
     /// nil-check and the assignment), which the actor serializes.
     private var monitorTask: Task<CLMonitor, Never>?
     private var eventsTask: Task<Void, Never>?
+    /// Incremented on every start()/stop() so a stale events
+    /// consumer winding down can tell it no longer owns
+    /// `eventsTask` (Sophia round60).
+    private var eventsGeneration = 0
     /// CLServiceSession (iOS 18+), boxed as Any so this iOS 17 actor
     /// needs no iOS 18-annotated stored property. (final29: aligned
     /// with Sophia round58 — background event delivery on iOS 18+
     /// expects the app to hold a service session for Always access.)
     private var sessionHolder: Any?
+
+    /// UserDefaults key for the per-condition reconcile baselines
+    /// of the final31 (v2) monitor: condition id -> "state|dateMs"
+    /// of the first record ever read from it (Aoyama master62's
+    /// baseline guard, adapted to Hosei's multi-fence design).
+    private static let baselineDefaultsKey = "campusFence.clmonitorBaseline.v2"
 
     init(name: String,
          onEvent: @escaping (String, String) -> Void,
@@ -843,52 +876,59 @@ actor CampusMonitorHelper {
     /// the first call starts the stream.
     func start(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) {
         if eventsTask != nil { return }
-        // Strong capture, deliberately NOT [weak self]: a weak-self +
-        // guard-let task closure does NOT inherit actor isolation, so
-        // the `self.eventsTask = nil` at the end of the stream would
-        // be a hard compile error ("actor-isolated property can not
-        // be mutated from a nonisolated context") — proven with the
-        // Linux Swift 6.0.3 stub typecheck and a minimal repro
-        // (round59align-20261214/). Sophia's round59 text has the
-        // weak-self form; this is the one literal deviation, made
-        // because the stub check flags that exact line in BOTH
-        // files. The strong capture's retain cycle is broken by
-        // stop(), which cancels and nils eventsTask.
+        eventsGeneration += 1
+        let generation = eventsGeneration
         eventsTask = Task {
-            let monitor = await self.ensureMonitor()
-            await self.addConditions(monitor: monitor, conditions: conditions)
-            await self.reconcileRecords(monitor: monitor, conditions: conditions)
-            // CLMonitor.Events is a THROWING async sequence: iterating
-            // it requires `try`, and the thrown error must be handled
-            // (an unhandled throw here is a compile error). Whether the
-            // stream ends by error or by finishing, clear eventsTask
-            // afterwards so a later start() can subscribe again instead
-            // of leaving a dead task registered as "running". Records
-            // remain persisted in iOS; the next launch reconciles again.
-            do {
-                for try await event in await monitor.events {
-                    let kind: String
-                    switch event.state {
-                    case .satisfied: kind = "inside"
-                    case .unsatisfied: kind = "outside"
-                    default: continue
-                    }
-                    let handler = self.onEvent
-                    let regionId = event.identifier
-                    DispatchQueue.main.async {
-                        handler(regionId, kind)
-                    }
+            await self.consumeEvents(conditions: conditions, generation: generation)
+        }
+    }
+
+    /// Consumes the monitor's events stream. This is an
+    /// actor-isolated method (Sophia round60 form): the round59 /
+    /// final30 form ran the loop inside the Task closure itself,
+    /// a nonisolated context in which mutating `eventsTask` at
+    /// the end of the loop is an actor-isolation error. Running
+    /// the loop here makes every state access local to the actor.
+    private func consumeEvents(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)], generation: Int) async {
+        let monitor = await ensureMonitor()
+        await addConditions(monitor: monitor, conditions: conditions)
+        await reconcileRecords(monitor: monitor, conditions: conditions)
+        // CLMonitor.Events is a THROWING async sequence: iterating
+        // it requires `try`, and the thrown error must be handled.
+        // Whether the stream ends by error or by finishing, clear
+        // eventsTask afterwards so a later start() can subscribe
+        // again instead of leaving a dead task registered as
+        // "running" — but only if this consumer is still the
+        // current generation (a stop()/start() cycle must not
+        // have its fresh task's handle cleared by the old consumer
+        // winding down). Records remain persisted in iOS; the
+        // next launch reconciles again.
+        do {
+            for try await event in await monitor.events {
+                let kind: String
+                switch event.state {
+                case .satisfied: kind = "inside"
+                case .unsatisfied: kind = "outside"
+                default: continue
                 }
-            } catch {
-                // Stream is dead; fall through to the clear below.
+                let handler = onEvent
+                let regionId = event.identifier
+                DispatchQueue.main.async {
+                    handler(regionId, kind)
+                }
             }
-            self.eventsTask = nil
+        } catch {
+            // Stream is dead; fall through to the clear below.
+        }
+        if eventsGeneration == generation {
+            eventsTask = nil
         }
     }
 
     /// One-shot reconciliation (checkMonitorStates): re-registers
     /// the conditions and reports every condition whose persisted
-    /// record's last event is satisfied.
+    /// record's last event is satisfied (subject to the baseline
+    /// guard in reconcileRecords).
     func reconcile(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) {
         Task { [weak self] in
             guard let self = self else { return }
@@ -898,17 +938,16 @@ actor CampusMonitorHelper {
         }
     }
 
-    /// Stops consuming events and removes the conditions.
-    func stop(ids: [String]) {
+    /// Stops consuming events. Deliberately removes NOTHING: no
+    /// condition-removal calls exist anywhere in final31
+    /// (Aoyama master62 form). The monitor and its conditions
+    /// stay registered with iOS; a stopped helper just drops its
+    /// references, and a later start() re-creates the monitor
+    /// object and re-subscribes.
+    func stop() {
+        eventsGeneration += 1
         eventsTask?.cancel()
         eventsTask = nil
-        if let monitor = monitor {
-            Task {
-                for id in ids {
-                    await monitor.remove(id)
-                }
-            }
-        }
         monitor = nil
         monitorTask = nil
         sessionHolder = nil
@@ -956,29 +995,57 @@ actor CampusMonitorHelper {
     }
 
     /// Compares the monitor's persisted records with the state the
-    /// app has already handled. A record whose last event is
-    /// satisfied means the device is (or was last known) inside that
-    /// fence; the `monitorInside` event reported here opens a
-    /// presence interval at detection time on the JS side, which is
-    /// the dedupe point (an existing open interval is never
-    /// overwritten), and the event alone can never record
-    /// attendance — it needs the same precise-fix / exit
+    /// app has already handled, under the baseline guard
+    /// (Aoyama master62): the first record ever read for a
+    /// condition only establishes its baseline and is NEVER
+    /// reported — it is the fresh monitor's initial state
+    /// evaluation, not a transition the user made, so it must
+    /// never be judged. The same record read again on a later
+    /// launch stays suppressed. Only a record that CHANGES
+    /// afterwards is a real transition; a satisfied one is
+    /// reported via onReconciledInside, which on the JS side only
+    /// OPENS a presence interval (the dedupe point — an existing
+    /// open interval is never overwritten) and can never record
+    /// attendance by itself: it needs the same precise-fix / exit
     /// confirmation as `stateInside`. A change that was never
-    /// delivered is not reflected in `lastEvent` (hub research), so
-    /// an entry+exit pair that both happened while the app was dead
-    /// is not reconstructed here.
+    /// delivered is not reflected in `lastEvent` (hub research),
+    /// so an entry+exit pair that both happened while the app was
+    /// dead is not reconstructed here.
     private func reconcileRecords(monitor: CLMonitor, conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) async {
+        let defaults = UserDefaults.standard
+        var baselines = defaults.dictionary(forKey: Self.baselineDefaultsKey) as? [String: String] ?? [:]
+        var baselinesChanged = false
         for c in conditions {
-            if let record = await monitor.record(for: c.id) {
-                let last = record.lastEvent
-                if last.state == .satisfied {
-                    let handler = self.onReconciledInside
-                    let regionId = c.id
-                    DispatchQueue.main.async {
-                        handler(regionId)
-                    }
+            guard let record = await monitor.record(for: c.id) else { continue }
+            let last = record.lastEvent
+            let stateName: String
+            switch last.state {
+            case .satisfied: stateName = "satisfied"
+            case .unsatisfied: stateName = "unsatisfied"
+            default: continue
+            }
+            let pair = "\(stateName)|\(Int(last.date.timeIntervalSince1970 * 1000))"
+            if let baseline = baselines[c.id] {
+                if baseline == pair {
+                    // The baseline record itself: never judged.
+                    continue
+                }
+            } else {
+                // First read for this condition: baseline only.
+                baselines[c.id] = pair
+                baselinesChanged = true
+                continue
+            }
+            if last.state == .satisfied {
+                let handler = self.onReconciledInside
+                let regionId = c.id
+                DispatchQueue.main.async {
+                    handler(regionId)
                 }
             }
+        }
+        if baselinesChanged {
+            defaults.set(baselines, forKey: Self.baselineDefaultsKey)
         }
     }
 }
