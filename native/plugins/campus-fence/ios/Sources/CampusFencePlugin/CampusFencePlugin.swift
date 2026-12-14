@@ -27,6 +27,53 @@ import UIKit
 /// asked for each region; an `.inside` answer is treated as an entry, the
 /// resulting fix is buffered, and the JS side drains it via
 /// `getPendingFixes()` right after its boot-time `registerFences` call.
+///
+/// master88 (final22) — maximising the chance of a wake, honestly:
+/// - Significant Location Change (SLC) monitoring runs alongside the
+///   fences while attendance is enabled. SLC is a second, independent
+///   relaunch source (cell-tower scale movement), so an app that iOS
+///   declines to relaunch for a region event may still be relaunched
+///   for a big move, and vice versa. An SLC delivery is persisted as a
+///   timestamp-only `slc` event (its coordinates are coarse — hundreds
+///   of metres to kilometres — and are NEVER stored or used as
+///   attendance evidence), the fences are re-registered, and one
+///   precise one-shot fix is attempted through the usual machinery.
+/// - `requestState` answers are persisted as `stateInside` events
+///   (master85/87 persisted them as plain `enter`, which JS ignored).
+///   On the JS side a `stateInside` only OPENS a presence interval:
+///   it proves "inside the generous fence right now", not "present
+///   during the class period", so the interval records attendance
+///   only once a precise fix confirms it or an exit event closes it.
+/// - What is NOT guaranteed (Apple DTS position): if the user
+///   force-quits the app by swiping it away, iOS sets a flag that
+///   suppresses background relaunch, and there is no documented way
+///   around it. The fences + SLC above maximise the chance within
+///   what iOS offers; the `stateInside` path is the fallback that
+///   still works on the next manual launch.
+///
+/// master89 (final23) — CLMonitor retroactive reconciliation (iOS 17+):
+/// - CLMonitor conditions and their records are persisted by iOS
+///   across app launches, independently of this plugin's own state.
+///   On every start (and on demand via `checkMonitorStates`) the
+///   plugin recreates the monitor, re-registers the same campus
+///   conditions, and compares `record(for:)` with what the app has
+///   already handled: a satisfied record the app never saw an entry
+///   for is persisted as a `monitorInside` event, so an entry that
+///   happened while the app was not running can still open a
+///   presence interval at the next launch.
+/// - Honest limits: CLMonitor carries no entry timestamp the app can
+///   recover after the fact, and per the hub's research a change
+///   that was never delivered is not reflected in `lastEvent`. So
+///   the recoverable case is "still inside at next launch" (the
+///   interval opens at detection time and still needs a precise fix
+///   or an exit to record — the same honest rules as `stateInside`).
+///   An entry AND exit that both happened while the app was dead,
+///   with the device already outside at the next launch, cannot be
+///   reconstructed. Real-time recording after a force quit is NOT
+///   promised anywhere.
+/// - iOS 16 and earlier: CLMonitor does not exist; the master85/88
+///   path (CLCircularRegion + durable events + SLC + requestState)
+///   is the fallback and is unchanged.
 @objc(CampusFencePlugin)
 public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
     public let identifier = "CampusFencePlugin"
@@ -38,14 +85,39 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         CAPPluginMethod(name: "getAuthorizationStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestCurrentFix", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openAppSettings", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "requestAlwaysAuthorization", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "requestAlwaysAuthorization", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getPendingEvents", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "checkRegionStates", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "checkMonitorStates", returnType: CAPPluginReturnPromise)
     ]
 
     private let defaultsRegionsKey = "campusFence.regions.v1"
     private let defaultsEnabledKey = "campusFence.enabled.v1"
+    /// Durable fence-event queue (master85): enter / exit / fix events are
+    /// persisted to UserDefaults the moment they happen, so the attendance
+    /// judgement no longer depends on the WebView JS being alive at entry
+    /// time. The JS side drains the queue with `getPendingEvents()` on
+    /// every register / foreground resume and judges each event by its
+    /// own timestamp. Capped at 100 events (oldest dropped).
+    private let defaultsEventsKey = "campusFence.events.v1"
 
     private let manager = CLLocationManager()
     private var managerReady = false
+
+    /// Significant Location Change monitoring state (master88). SLC is
+    /// started/stopped together with the fences; it is a wake-up source
+    /// only, never an evidence source.
+    private var slcStarted = false
+
+    /// CLMonitor state (master89, iOS 17+ only). The monitor itself is
+    /// created inside Tasks (its type is unavailable on iOS < 17, so
+    /// it is never stored in a typed property); only the lifecycle
+    /// flags and the event-consumption Task live here. The monitor
+    /// name is fixed so the SAME persisted monitor (conditions +
+    /// records) is recreated on every launch.
+    private static let monitorName = "campusFence.monitor.v1"
+    private var monitorStarted = false
+    private var monitorTask: Task<Void, Never>?
 
     /// Fixes that arrived while no JS listener was attached yet
     /// (terminated-app relaunch). In memory only, capped at 5.
@@ -131,8 +203,66 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             for region in self.manager.monitoredRegions where ids.contains(region.identifier) {
                 self.manager.stopMonitoring(for: region)
             }
+            self.stopMonitor(regionIds: Array(ids))
+            self.stopSlc()
             self.pendingFixes.removeAll()
             call.resolve(["status": Self.authString(self.manager.authorizationStatus)])
+        }
+    }
+
+    @objc func getPendingEvents(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return call.resolve(["events": []]) }
+            let events = self.persistedEvents()
+            UserDefaults.standard.removeObject(forKey: self.defaultsEventsKey)
+            call.resolve(["events": events])
+        }
+    }
+
+    /// Explicit region-state check from JS (manual launch / foreground
+    /// resume, master88). Requests the current state of every persisted
+    /// fence; answers arrive asynchronously in `didDetermineState`,
+    /// where an `.inside` answer is persisted as a `stateInside` event
+    /// and followed by the usual one-shot fix. Resolves immediately
+    /// with the authorization status — the states themselves are
+    /// delivered as persisted events, not as this call's result, so a
+    /// slow or backgrounded answer is never lost.
+    @objc func checkRegionStates(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return call.resolve(["status": "unknown"]) }
+            self.ensureManager()
+            self.restoreMonitoringIfNeeded(requestState: true)
+            call.resolve(["status": Self.authString(self.manager.authorizationStatus)])
+        }
+    }
+
+    /// Explicit CLMonitor reconciliation from JS (manual launch /
+    /// foreground resume, master89; iOS 17+). Recreates the persisted
+    /// monitor and compares `record(for:)` for every fence: a
+    /// satisfied record is persisted as a `monitorInside` event, so
+    /// an entry missed while the app was not running can still open
+    /// a presence interval (which then needs the usual precise-fix /
+    /// exit confirmation before anything is recorded). Resolves
+    /// immediately; results arrive via the durable event queue. On
+    /// iOS < 17 this is a no-op resolving monitor=false — the
+    /// CLCircularRegion path remains the fallback.
+    @objc func checkMonitorStates(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return call.resolve(["status": "unknown", "monitor": false]) }
+            self.ensureManager()
+            var available = false
+            if #available(iOS 17.0, *) {
+                available = true
+                self.startMonitorIfNeeded()
+                let regions = self.persistedRegions()
+                Task { [weak self] in
+                    guard let self = self else { return }
+                    let monitor = await CLMonitor(Self.monitorName)
+                    await self.addMonitorConditions(monitor: monitor, regions: regions)
+                    await self.reconcileMonitorRecords(monitor: monitor, regions: regions)
+                }
+            }
+            call.resolve(["status": Self.authString(self.manager.authorizationStatus), "monitor": available])
         }
     }
 
@@ -256,7 +386,147 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             manager.startMonitoring(for: region)
             count += 1
         }
+        startSlcIfNeeded()
+        startMonitorIfNeeded()
         return count
+    }
+
+    /// Starts Significant Location Change monitoring while attendance
+    /// is enabled and location is authorized (master88). SLC needs no
+    /// extra permission or background mode beyond what region
+    /// monitoring already uses. It is deliberately NOT started when
+    /// attendance is disabled (the persisted enabled flag is the
+    /// user's setting and the single source of truth).
+    private func startSlcIfNeeded() {
+        guard UserDefaults.standard.bool(forKey: defaultsEnabledKey) else { return }
+        let status = manager.authorizationStatus
+        guard status == .authorizedAlways || status == .authorizedWhenInUse else { return }
+        guard CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }
+        if !slcStarted {
+            manager.startMonitoringSignificantLocationChanges()
+            slcStarted = true
+        }
+    }
+
+    private func stopSlc() {
+        if slcStarted {
+            manager.stopMonitoringSignificantLocationChanges()
+            slcStarted = false
+        }
+    }
+
+    // MARK: - CLMonitor (iOS 17+, master89)
+
+    /// Starts the CLMonitor lifecycle once per app run (iOS 17+,
+    /// attendance enabled, location authorized). The long-lived Task
+    /// creates the persisted monitor, registers the campus
+    /// conditions, reconciles records the app may have missed, and
+    /// then consumes the monitor's event stream for the rest of the
+    /// run. On iOS < 17 this does nothing.
+    private func startMonitorIfNeeded() {
+        guard UserDefaults.standard.bool(forKey: defaultsEnabledKey) else { return }
+        let status = manager.authorizationStatus
+        guard status == .authorizedAlways || status == .authorizedWhenInUse else { return }
+        guard !monitorStarted else { return }
+        if #available(iOS 17.0, *) {
+            monitorStarted = true
+            let regions = persistedRegions()
+            monitorTask = Task { [weak self] in
+                guard let self = self else { return }
+                let monitor = await CLMonitor(Self.monitorName)
+                await self.addMonitorConditions(monitor: monitor, regions: regions)
+                await self.reconcileMonitorRecords(monitor: monitor, regions: regions)
+                do {
+                    for try await event in await monitor.events {
+                        switch event.state {
+                        case .satisfied:
+                            self.persistEvent([
+                                "type": "monitorInside",
+                                "regionId": event.identifier,
+                                "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+                            ])
+                            DispatchQueue.main.async { [weak self] in
+                                self?.handleEntry(regionId: event.identifier)
+                            }
+                        case .unsatisfied:
+                            self.persistEvent([
+                                "type": "monitorOutside",
+                                "regionId": event.identifier,
+                                "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+                            ])
+                        default:
+                            break
+                        }
+                    }
+                } catch {
+                    // Stream ended (e.g. task cancelled on unregister).
+                    // Records remain persisted in iOS; the next launch
+                    // reconciles again.
+                }
+            }
+        }
+    }
+
+    /// Stops the CLMonitor lifecycle and removes its conditions
+    /// (unregisterFences). The persisted monitor itself is keyed by
+    /// name in iOS; removing the conditions is what stops future
+    /// events for these fences.
+    private func stopMonitor(regionIds: [String]) {
+        monitorTask?.cancel()
+        monitorTask = nil
+        guard monitorStarted else { return }
+        monitorStarted = false
+        if #available(iOS 17.0, *) {
+            Task {
+                let monitor = await CLMonitor(Self.monitorName)
+                for id in regionIds {
+                    await monitor.remove(id)
+                }
+            }
+        }
+    }
+
+    /// Registers one CircularGeographicCondition per persisted fence
+    /// on the CLMonitor, using the same centre/radius clamping as
+    /// the CLCircularRegion path. Adding an existing identifier
+    /// replaces its condition, so re-registering is idempotent.
+    @available(iOS 17.0, *)
+    private func addMonitorConditions(monitor: CLMonitor, regions: [PluginCallResultData]) async {
+        for region in monitoredRegions(ours: regions) {
+            let condition = CLMonitor.CircularGeographicCondition(
+                center: region.center,
+                radius: region.radius)
+            try? await monitor.add(condition, identifier: region.identifier)
+        }
+    }
+
+    /// Compares the monitor's persisted records with the state the
+    /// app has already handled. A record whose last event is
+    /// satisfied means the device is (or was last known) inside that
+    /// fence; if the JS presence model has no open interval for it,
+    /// the `monitorInside` event persisted here opens one at
+    /// detection time. The JS side is the dedupe point (an existing
+    /// open interval is never overwritten), and the event alone can
+    /// never record attendance — it needs the same precise-fix /
+    /// exit confirmation as `stateInside`. A change that was never
+    /// delivered is not reflected in `lastEvent` (hub research), so
+    /// an entry+exit pair that both happened while the app was dead
+    /// is not reconstructed here; that case is reported honestly in
+    /// the package notes, not papered over.
+    @available(iOS 17.0, *)
+    private func reconcileMonitorRecords(monitor: CLMonitor, regions: [PluginCallResultData]) async {
+        for dict in regions {
+            let id = (dict["id"] as? String) ?? "campus"
+            if let record = await monitor.record(for: id),
+               let last = record.lastEvent,
+               last.state == .satisfied {
+                persistEvent([
+                    "type": "monitorInside",
+                    "regionId": id,
+                    "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+                ])
+            }
+        }
     }
 
     private func monitoredRegions(ours regions: [PluginCallResultData]) -> [CLCircularRegion] {
@@ -276,7 +546,11 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
                 radius: r,
                 identifier: (dict["id"] as? String) ?? "campus")
             region.notifyOnEntry = true
-            region.notifyOnExit = false
+            // master85: exits are monitored too — the exit timestamp closes
+            // the on-campus presence interval the JS side judges against
+            // class periods (an entry-only design cannot prove the student
+            // was still on campus once the class started).
+            region.notifyOnExit = true
             result.append(region)
         }
         return result
@@ -322,6 +596,15 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             "accuracy": location.horizontalAccuracy,
             "time": NSNumber(value: Int(location.timestamp.timeIntervalSince1970 * 1000))
         ]
+        persistEvent([
+            "type": "fix",
+            "regionId": fixRegionId,
+            "latitude": location.coordinate.latitude,
+            "longitude": location.coordinate.longitude,
+            "accuracy": location.horizontalAccuracy,
+            "time": NSNumber(value: Int(location.timestamp.timeIntervalSince1970 * 1000)),
+            "ts": NSNumber(value: Int(location.timestamp.timeIntervalSince1970 * 1000))
+        ])
         if let call = currentFixCall {
             // An explicit JS request is waiting: it gets the fix directly
             // (the JS side runs it through the same handleFenceFix path).
@@ -370,19 +653,63 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     // MARK: - CLLocationManagerDelegate
 
     public func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+        persistEvent([
+            "type": "enter",
+            "regionId": region.identifier,
+            "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+        ])
         handleEntry(regionId: region.identifier)
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+        persistEvent([
+            "type": "exit",
+            "regionId": region.identifier,
+            "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+        ])
     }
 
     public func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
         if state == .inside {
+            // master88: persisted as `stateInside`, not `enter` — a
+            // state answer is not a boundary crossing. The JS side
+            // opens a presence interval from it but only records
+            // attendance once a precise fix confirms the stay or an
+            // exit closes the interval. The one-shot fix below is the
+            // precise evidence path, exactly as for a real entry.
+            persistEvent([
+                "type": "stateInside",
+                "regionId": region.identifier,
+                "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+            ])
             handleEntry(regionId: region.identifier)
         }
     }
 
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard fixInFlight, let location = locations.last else { return }
-        if location.horizontalAccuracy < 0 { return } // invalid fix; keep waiting for the timeout fallback
-        finishFix(location)
+        if fixInFlight {
+            guard let location = locations.last else { return }
+            if location.horizontalAccuracy < 0 { return } // invalid fix; keep waiting for the timeout fallback
+            finishFix(location)
+            return
+        }
+        // No one-shot fix in flight: this delivery is a Significant
+        // Location Change wake (master88) — either a live delivery or
+        // the delivery that relaunched a terminated app. The SLC
+        // location is coarse, so its coordinates are discarded here:
+        // persist only a timestamp-only `slc` event (the JS side uses
+        // it as a drain/recheck trigger), make sure the fences are
+        // still registered, and try ONE precise one-shot fix through
+        // the usual machinery. Only that fix — after the normal
+        // accuracy gate on the JS side — can become attendance
+        // evidence.
+        guard let location = locations.last else { return }
+        persistEvent([
+            "type": "slc",
+            "ts": NSNumber(value: Int(location.timestamp.timeIntervalSince1970 * 1000))
+        ])
+        restoreMonitoringIfNeeded(requestState: false)
+        handleEntry(regionId: "slc")
     }
 
     public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
@@ -412,8 +739,25 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             // Permission arrived (or was upgraded) after registration:
             // start monitoring the persisted fences now. No requestState
             // here — the JS foreground flow does its own immediate check.
+            // restoreMonitoringIfNeeded -> startMonitoring also starts
+            // SLC (master88).
             restoreMonitoringIfNeeded(requestState: false)
         }
+    }
+
+    // MARK: - Durable event queue
+
+    private func persistedEvents() -> [PluginCallResultData] {
+        return UserDefaults.standard.array(forKey: defaultsEventsKey) as? [PluginCallResultData] ?? []
+    }
+
+    private func persistEvent(_ event: PluginCallResultData) {
+        var events = persistedEvents()
+        events.append(event)
+        if events.count > 100 {
+            events.removeFirst(events.count - 100)
+        }
+        UserDefaults.standard.set(events, forKey: defaultsEventsKey)
     }
 
     // MARK: - Helpers
