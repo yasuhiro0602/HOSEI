@@ -258,7 +258,8 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             guard let self = self else { return call.resolve(["status": "unknown", "monitor": false]) }
             self.ensureManager()
             var available = false
-            if #available(iOS 17.0, *) {
+            if #available(iOS 17.0, *),
+               !UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1") {
                 available = true
                 self.startMonitorIfNeeded()
                 self.monitorHelper().reconcile(conditions: self.monitorConditions())
@@ -425,6 +426,11 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// missed, and then consumes the monitor's event stream for the
     /// rest of the run. On iOS < 17 this does nothing.
     private func startMonitorIfNeeded() {
+        // crashfix-20261214: emergency kill switch for the CLMonitor
+        // path. Setting this UserDefaults key (e.g. from a future JS
+        // bridge or a support build) disables CLMonitor entirely;
+        // the CLCircularRegion + SLC path keeps working.
+        if UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1") { return }
         guard UserDefaults.standard.bool(forKey: defaultsEnabledKey) else { return }
         let status = manager.authorizationStatus
         guard status == .authorizedAlways || status == .authorizedWhenInUse else { return }
@@ -757,26 +763,28 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     }
 }
 
-// MARK: - CLMonitor helper (iOS 17+, final26 isolation)
+// MARK: - CLMonitor helper (iOS 17+, final26 isolation + crashfix-20261214)
 
 /// Owns every CLMonitor interaction for CampusFencePlugin.
 ///
-/// final26 isolation: final25 shipped this code inline in the plugin
-/// class and its CI SwiftCompile failed (exit code 65) — the same
-/// failure Sophia hit in round 55 and fixed in round 56/57 by this
-/// exact isolation. The inline version named the CLMonitor type from
-/// Task closures inside runtime-guarded (but not
-/// availability-annotated) plugin methods, called @available async
-/// methods from those closures, optional-bound `record.lastEvent`
-/// (non-optional in the iOS 17 SDK — an `if let` over it does not
-/// compile), and put `try?` on the non-throwing `monitor.add`. Here
-/// the whole surface is one @available class: the monitor is a
-/// stored property (no Any boxing, no casts on this side), async
-/// work starts in plain internal Tasks, `monitor.add` is awaited
-/// without `try`, the events stream is consumed with
-/// `for try await` inside do/catch (CLMonitor.Events is a throwing
-/// sequence — the pattern Komazawa's build failed on), and the
-/// plugin only ever sees plain values, delivered on the main queue.
+/// crashfix-20261214 — thread-safety hardening. The final26 version
+/// (same shape as Sophia round57 and Aoyama master59) kept the
+/// monitor and the stream task in plain mutable properties that were
+/// read and written from several unstructured Tasks at once:
+/// `start()` and `reconcile()` each spawned a Task, both raced into
+/// `ensureMonitor()` (double `CLMonitor(name)` creation plus a
+/// concurrent write to the `monitor` property), the stream's catch
+/// block wrote `eventsTask = nil` from inside the Task while
+/// `start()`/`stop()` wrote the same property on the main queue, and
+/// a stale catch could clear the reference of a NEWER stream task,
+/// letting a second iteration of `monitor.events` begin. Under
+/// Swift's memory model those unsynchronized accesses are data
+/// races and can end in EXC_BAD_ACCESS — and they all happen in the
+/// first seconds after launch, when load() / registerFences /
+/// checkMonitorStates fire back to back. This version serializes
+/// every state mutation with a lock, creates the monitor through a
+/// single shared in-flight Task, and flips the stream guard
+/// synchronously before the Task is spawned.
 @available(iOS 17.0, *)
 final class CampusMonitorHelper {
     /// Called on the main queue for each monitor event: kind is
@@ -787,30 +795,51 @@ final class CampusMonitorHelper {
     var onReconciledInside: ((String) -> Void)?
 
     private let name: String
-    private var monitor: CLMonitor?
+    private let stateLock = NSLock()
+    /// Single in-flight (or completed) monitor creation. Every
+    /// caller awaits the SAME Task, so the monitor is created at
+    /// most once per helper and the property is only written under
+    /// the lock.
+    private var monitorTask: Task<CLMonitor, Never>?
     private var eventsTask: Task<Void, Never>?
+    /// Set synchronously (under the lock) before the stream Task is
+    /// spawned, so concurrent start() calls can never subscribe to
+    /// `monitor.events` twice.
+    private var streamActive = false
 
     init(name: String) {
         self.name = name
     }
 
+    private func obtainMonitor() async -> CLMonitor {
+        stateLock.lock()
+        if let existing = monitorTask {
+            stateLock.unlock()
+            return await existing.value
+        }
+        let task = Task { await CLMonitor(self.name) }
+        monitorTask = task
+        stateLock.unlock()
+        return await task.value
+    }
+
     /// Creates the monitor (once), registers the conditions,
     /// reconciles records the app may have missed, and starts
-    /// consuming the events stream. Safe to call repeatedly; only
-    /// the first call starts the stream.
+    /// consuming the events stream. Safe to call repeatedly and
+    /// concurrently; only the first call starts the stream.
     func start(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) {
-        if eventsTask != nil { return }
-        eventsTask = Task { [weak self] in
+        stateLock.lock()
+        if streamActive {
+            stateLock.unlock()
+            return
+        }
+        streamActive = true
+        stateLock.unlock()
+        let task = Task { [weak self] in
             guard let self = self else { return }
-            let monitor = await self.ensureMonitor()
+            let monitor = await self.obtainMonitor()
             await self.addConditions(monitor: monitor, conditions: conditions)
             await self.reconcileRecords(monitor: monitor, conditions: conditions)
-            // CLMonitor.Events is a THROWING async sequence: iterating
-            // it requires `try`, and the thrown error must be handled
-            // (an unhandled throw here is a compile error). On error
-            // the stream is dead; clear eventsTask so a later start()
-            // can subscribe again. Records remain persisted in iOS;
-            // the next launch reconciles again.
             do {
                 for try await event in await monitor.events {
                     let kind: String
@@ -826,9 +855,22 @@ final class CampusMonitorHelper {
                     }
                 }
             } catch {
-                self.eventsTask = nil
+                // Stream is dead; records remain persisted in iOS
+                // and the next launch reconciles again.
             }
+            // Clear the guard under the lock, and only if this Task
+            // is still the registered stream (stop() may already
+            // have run, or a newer stream may have replaced us).
+            self.stateLock.lock()
+            if self.eventsTask == task {
+                self.eventsTask = nil
+                self.streamActive = false
+            }
+            self.stateLock.unlock()
         }
+        stateLock.lock()
+        eventsTask = task
+        stateLock.unlock()
     }
 
     /// One-shot reconciliation (checkMonitorStates): re-registers
@@ -837,7 +879,7 @@ final class CampusMonitorHelper {
     func reconcile(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) {
         Task { [weak self] in
             guard let self = self else { return }
-            let monitor = await self.ensureMonitor()
+            let monitor = await self.obtainMonitor()
             await self.addConditions(monitor: monitor, conditions: conditions)
             await self.reconcileRecords(monitor: monitor, conditions: conditions)
         }
@@ -845,30 +887,26 @@ final class CampusMonitorHelper {
 
     /// Stops consuming events and removes the conditions.
     func stop(ids: [String]) {
-        eventsTask?.cancel()
+        stateLock.lock()
+        let stream = eventsTask
         eventsTask = nil
-        if let monitor = monitor {
+        streamActive = false
+        let creation = monitorTask
+        monitorTask = nil
+        stateLock.unlock()
+        stream?.cancel()
+        if let creation = creation {
             Task {
+                let monitor = await creation.value
                 for id in ids {
                     await monitor.remove(id)
                 }
             }
         }
-        monitor = nil
-    }
-
-    /// Returns this process's single monitor, creating it if needed.
-    private func ensureMonitor() async -> CLMonitor {
-        if let existing = monitor { return existing }
-        let created = await CLMonitor(name)
-        monitor = created
-        return created
     }
 
     /// Registers one CircularGeographicCondition per fence that is
-    /// not already registered. Adding an existing identifier would
-    /// replace its condition, so skipping existing ones is
-    /// equivalent and cheaper.
+    /// not already registered.
     private func addConditions(monitor: CLMonitor, conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) async {
         let ids = await monitor.identifiers
         for c in conditions where !ids.contains(c.id) {
@@ -879,18 +917,10 @@ final class CampusMonitorHelper {
         }
     }
 
-    /// Compares the monitor's persisted records with the state the
-    /// app has already handled. A record whose last event is
-    /// satisfied means the device is (or was last known) inside that
-    /// fence; the `monitorInside` event reported here opens a
-    /// presence interval at detection time on the JS side, which is
-    /// the dedupe point (an existing open interval is never
-    /// overwritten), and the event alone can never record
-    /// attendance — it needs the same precise-fix / exit
-    /// confirmation as `stateInside`. A change that was never
-    /// delivered is not reflected in `lastEvent` (hub research), so
-    /// an entry+exit pair that both happened while the app was dead
-    /// is not reconstructed here.
+    /// Reports every condition whose persisted record's last event
+    /// is satisfied (see the final26 notes: the event reported here
+    /// only OPENS a presence interval on the JS side and can never
+    /// record attendance by itself).
     private func reconcileRecords(monitor: CLMonitor, conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) async {
         for c in conditions {
             if let record = await monitor.record(for: c.id) {
