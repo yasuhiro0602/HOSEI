@@ -122,6 +122,10 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// an @available method from inside a closure. (final25's inline
     /// version failed CI SwiftCompile with exit code 65; this
     /// isolation is the form Sophia round56/57 proved in CI.)
+    /// final30: the helper is an actor now (Sophia round59
+    /// crash-audit form — its state is serialized and monitor
+    /// creation is single-flight); call sites hand it plain values
+    /// via Task { await ... }.
     private static let monitorName = "campusFence.monitor.v1"
     private var monitorStarted = false
     private var monitorHelperHolder: Any?
@@ -262,7 +266,9 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
                !UserDefaults.standard.bool(forKey: "campusFence.monitor.disabled.v1") {
                 available = true
                 self.startMonitorIfNeeded()
-                self.monitorHelper().reconcile(conditions: self.monitorConditions())
+                let helper = self.monitorHelper()
+                let conditions = self.monitorConditions()
+                Task { await helper.reconcile(conditions: conditions) }
             }
             call.resolve(["status": Self.authString(self.manager.authorizationStatus), "monitor": available])
         }
@@ -437,7 +443,9 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         guard !monitorStarted else { return }
         if #available(iOS 17.0, *) {
             monitorStarted = true
-            monitorHelper().start(conditions: monitorConditions())
+            let helper = monitorHelper()
+            let conditions = monitorConditions()
+            Task { await helper.start(conditions: conditions) }
         }
     }
 
@@ -450,7 +458,7 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         monitorStarted = false
         if #available(iOS 17.0, *) {
             if let helper = monitorHelperHolder as? CampusMonitorHelper {
-                helper.stop(ids: regionIds)
+                Task { await helper.stop(ids: regionIds) }
             }
         }
         monitorHelperHolder = nil
@@ -481,32 +489,36 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         if let existing = monitorHelperHolder as? CampusMonitorHelper {
             return existing
         }
-        let helper = CampusMonitorHelper(name: Self.monitorName)
-        helper.onEvent = { [weak self] regionId, kind in
-            guard let self = self else { return }
-            if kind == "inside" {
+        // final30: handlers are injected at init (the helper is an
+        // actor now; there are no mutable handler properties to
+        // race on). They are only ever invoked from the main queue.
+        let helper = CampusMonitorHelper(
+            name: Self.monitorName,
+            onEvent: { [weak self] regionId, kind in
+                guard let self = self else { return }
+                if kind == "inside" {
+                    self.persistEvent([
+                        "type": "monitorInside",
+                        "regionId": regionId,
+                        "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+                    ])
+                    self.handleEntry(regionId: regionId)
+                } else if kind == "outside" {
+                    self.persistEvent([
+                        "type": "monitorOutside",
+                        "regionId": regionId,
+                        "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
+                    ])
+                }
+            },
+            onReconciledInside: { [weak self] regionId in
+                guard let self = self else { return }
                 self.persistEvent([
                     "type": "monitorInside",
                     "regionId": regionId,
                     "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
                 ])
-                self.handleEntry(regionId: regionId)
-            } else if kind == "outside" {
-                self.persistEvent([
-                    "type": "monitorOutside",
-                    "regionId": regionId,
-                    "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
-                ])
-            }
-        }
-        helper.onReconciledInside = { [weak self] regionId in
-            guard let self = self else { return }
-            self.persistEvent([
-                "type": "monitorInside",
-                "regionId": regionId,
-                "ts": NSNumber(value: Int(Date().timeIntervalSince1970 * 1000))
-            ])
-        }
+            })
         monitorHelperHolder = helper
         return helper
     }
@@ -763,53 +775,66 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     }
 }
 
-// MARK: - CLMonitor helper (iOS 17+, final28: CI-proven shape)
+// MARK: - CLMonitor helper (iOS 17+, final30: actor form)
 
 /// Owns every CLMonitor interaction for CampusFencePlugin.
 ///
-/// final28 — the crashfix-20261214 rewrite of this helper does not
-/// compile in the CI toolchain (final27 run 49272686649 failed in
-/// SwiftCompile with the same signature as final25), so the helper
-/// is restored to the exact shape that already passed CI three
-/// times: Hosei final26 (Build 29), Sophia round57, and Aoyama
-/// master59 (Builds 39/40). The two constructs crashfix introduced
-/// are the problem: NSLock lock()/unlock() are unavailable from
-/// asynchronous contexts (obtainMonitor() is async and the events
-/// stream runs in a Task), and CLMonitor is not Sendable, so it
-/// cannot be carried as a Task<CLMonitor, Never> value the way
-/// obtainMonitor()/stop() did. Both are hard errors under the
-/// stricter concurrency checking of the current Xcode/SDK.
+/// final30 — aligned with Sophia's round59 crash-audit form: the
+/// helper is now an ACTOR. As a plain class (final28/29 form) its
+/// state (monitor / eventsTask / sessionHolder) could be mutated
+/// from several executors at once: the start() task and the
+/// reconcile() task both entered ensureMonitor(), whose
+/// check-then-create spanned the `await CLMonitor(name)`
+/// suspension, so at launch (when registerFences -> start and
+/// checkMonitorStates -> reconcile race in) TWO monitors with the
+/// same name could be created in one process, and the
+/// unsynchronized property access was itself a data race. As an
+/// actor, every synchronous check-and-set segment is serialized,
+/// and monitor creation is single-flight via a stored Task. (The
+/// monitorTask construct rejected in the final28 audit was
+/// crashfix carrying the monitor OUT of an async function as a
+/// Task value across isolation boundaries; here the task never
+/// leaves the actor — plugin call sites only await the helper's
+/// methods and receive plain values.)
 ///
-/// The crashfix INTENT (prevent the data race it diagnosed) is
-/// realized with the proven constructs instead: a single stored
-/// monitor created through ensureMonitor(), a single events
-/// stream (start() is a no-op while eventsTask != nil, and the
-/// stream's catch clears eventsTask so a later start() can
-/// resubscribe), and plugin entry points that are all invoked on
-/// the main queue. The emergency kill switch
+/// Handlers are injected at init — there are no mutable handler
+/// properties to race on — and are only ever invoked on the main
+/// queue. `monitor.add` is awaited without `try`, the events
+/// stream is consumed with `for try await` inside do/catch
+/// (CLMonitor.Events is a throwing sequence), `record(for:)` is
+/// Optional while `record.lastEvent` is not, and eventsTask is
+/// cleared when the stream ends for ANY reason so a later start()
+/// can resubscribe. The emergency kill switch
 /// (campusFence.monitor.disabled.v1, plugin class above) is kept.
-/// The monitor is a stored property (no Any boxing, no casts on
-/// this side), async work starts in plain internal Tasks,
-/// `monitor.add` is awaited without `try`, the events stream is
-/// consumed with `for try await` inside do/catch (CLMonitor.Events
-/// is a throwing sequence), `record(for:)` is Optional while
-/// `record.lastEvent` is not, and the plugin only ever sees plain
-/// values, delivered on the main queue.
 @available(iOS 17.0, *)
-final class CampusMonitorHelper {
+actor CampusMonitorHelper {
     /// Called on the main queue for each monitor event: kind is
     /// "inside" (condition satisfied) or "outside" (unsatisfied).
-    var onEvent: ((String, String) -> Void)?
+    private let onEvent: (String, String) -> Void
     /// Called on the main queue for each condition whose persisted
     /// record's last event is satisfied at reconciliation time.
-    var onReconciledInside: ((String) -> Void)?
+    private let onReconciledInside: (String) -> Void
 
     private let name: String
     private var monitor: CLMonitor?
+    /// Single-flight monitor creation: concurrent ensureMonitor
+    /// callers all await the SAME task instead of each creating a
+    /// monitor. Assigned synchronously (no suspension between the
+    /// nil-check and the assignment), which the actor serializes.
+    private var monitorTask: Task<CLMonitor, Never>?
     private var eventsTask: Task<Void, Never>?
+    /// CLServiceSession (iOS 18+), boxed as Any so this iOS 17 actor
+    /// needs no iOS 18-annotated stored property. (final29: aligned
+    /// with Sophia round58 — background event delivery on iOS 18+
+    /// expects the app to hold a service session for Always access.)
+    private var sessionHolder: Any?
 
-    init(name: String) {
+    init(name: String,
+         onEvent: @escaping (String, String) -> Void,
+         onReconciledInside: @escaping (String) -> Void) {
         self.name = name
+        self.onEvent = onEvent
+        self.onReconciledInside = onReconciledInside
     }
 
     /// Creates the monitor (once), registers the conditions,
@@ -818,17 +843,28 @@ final class CampusMonitorHelper {
     /// the first call starts the stream.
     func start(conditions: [(id: String, latitude: Double, longitude: Double, radius: Double)]) {
         if eventsTask != nil { return }
-        eventsTask = Task { [weak self] in
-            guard let self = self else { return }
+        // Strong capture, deliberately NOT [weak self]: a weak-self +
+        // guard-let task closure does NOT inherit actor isolation, so
+        // the `self.eventsTask = nil` at the end of the stream would
+        // be a hard compile error ("actor-isolated property can not
+        // be mutated from a nonisolated context") — proven with the
+        // Linux Swift 6.0.3 stub typecheck and a minimal repro
+        // (round59align-20261214/). Sophia's round59 text has the
+        // weak-self form; this is the one literal deviation, made
+        // because the stub check flags that exact line in BOTH
+        // files. The strong capture's retain cycle is broken by
+        // stop(), which cancels and nils eventsTask.
+        eventsTask = Task {
             let monitor = await self.ensureMonitor()
             await self.addConditions(monitor: monitor, conditions: conditions)
             await self.reconcileRecords(monitor: monitor, conditions: conditions)
             // CLMonitor.Events is a THROWING async sequence: iterating
             // it requires `try`, and the thrown error must be handled
-            // (an unhandled throw here is a compile error). On error
-            // the stream is dead; clear eventsTask so a later start()
-            // can subscribe again. Records remain persisted in iOS;
-            // the next launch reconciles again.
+            // (an unhandled throw here is a compile error). Whether the
+            // stream ends by error or by finishing, clear eventsTask
+            // afterwards so a later start() can subscribe again instead
+            // of leaving a dead task registered as "running". Records
+            // remain persisted in iOS; the next launch reconciles again.
             do {
                 for try await event in await monitor.events {
                     let kind: String
@@ -840,12 +876,13 @@ final class CampusMonitorHelper {
                     let handler = self.onEvent
                     let regionId = event.identifier
                     DispatchQueue.main.async {
-                        handler?(regionId, kind)
+                        handler(regionId, kind)
                     }
                 }
             } catch {
-                self.eventsTask = nil
+                // Stream is dead; fall through to the clear below.
             }
+            self.eventsTask = nil
         }
     }
 
@@ -873,13 +910,34 @@ final class CampusMonitorHelper {
             }
         }
         monitor = nil
+        monitorTask = nil
+        sessionHolder = nil
     }
 
     /// Returns this process's single monitor, creating it if needed.
+    /// Single-flight: the nil-checks and the monitorTask assignment
+    /// happen in one synchronous segment, which actor isolation
+    /// serializes — concurrent callers await the same creation task.
     private func ensureMonitor() async -> CLMonitor {
         if let existing = monitor { return existing }
-        let created = await CLMonitor(name)
+        if let task = monitorTask {
+            let created = await task.value
+            if monitor == nil { monitor = created }
+            return created
+        }
+        if #available(iOS 18.0, *) {
+            // Background event delivery on iOS 18+ expects the app to
+            // hold a service session for Always access.
+            if sessionHolder == nil {
+                sessionHolder = CLServiceSession(authorization: .always)
+            }
+        }
+        let name = self.name
+        let task = Task<CLMonitor, Never> { await CLMonitor(name) }
+        monitorTask = task
+        let created = await task.value
         monitor = created
+        monitorTask = nil
         return created
     }
 
@@ -917,7 +975,7 @@ final class CampusMonitorHelper {
                     let handler = self.onReconciledInside
                     let regionId = c.id
                     DispatchQueue.main.async {
-                        handler?(regionId)
+                        handler(regionId)
                     }
                 }
             }

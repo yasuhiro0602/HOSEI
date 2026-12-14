@@ -10,7 +10,7 @@
 //   is replaced with the first 10 hex chars of the MD5 of index.html, so
 //   the cache name changes on every index update and a manual bump can
 //   never be forgotten (same scheme as Sophia's deploy_prototype.py).
-const VERSION = "7858db9b29";
+const VERSION = "c8276dd5ad";
 const CACHE_NAME = "hosei-" + VERSION;
 
 const PRECACHE_URLS = [

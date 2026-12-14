@@ -8559,7 +8559,34 @@ window.__ensureSortable = function(cb){
           }, function(){});
         } catch (e) {}
       }
+      /* ---------- final30（上智 round59 監査の移植）: バックグラウンド
+         起動時の回収・照合の遅延 ----------
+         フェンス／SLC で終了状態から再起動された場合、WebView は
+         hidden（背面）のまま起動する。その状態で保存イベント回収＋
+         科目詳細の読み込み（判定）＋CLMonitor 照合まで走らせると、
+         OS のバックグラウンド実行時間の予算を超えて watchdog に
+         落とされることがある（「再起動時にたまに落ちる」の正体
+         候補）。記録自体はネイティブ側に保存済みで、回収を遅らせ
+         ても失われない。そこで hidden の間は回収・照合を遅延し、
+         前面に出た時点で実行する（既存の visibilitychange →
+         visible の経路でも同じ回収が走る）。 */
+      var geoDrainDeferred = false;
+      function geoDrainHidden(){
+        return typeof document !== "undefined" && document.visibilityState === "hidden";
+      }
+      function deferGeoDrainUntilVisible(){
+        if (geoDrainDeferred) return;
+        geoDrainDeferred = true;
+        var h = function(){
+          if (document.visibilityState !== "visible") return;
+          document.removeEventListener("visibilitychange", h);
+          geoDrainDeferred = false;
+          drainNativeGeoEvents();
+        };
+        document.addEventListener("visibilitychange", h);
+      }
       function drainNativeGeoEvents(){
+        if (geoDrainHidden()){ deferGeoDrainUntilVisible(); return; }
         var plugin = campusFencePlugin();
         if (plugin) drainPendingFenceFixes(plugin);
         /* master88: 手動起動・前景復帰のたびに requestState で現在
