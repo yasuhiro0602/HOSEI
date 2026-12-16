@@ -8223,6 +8223,22 @@ window.__ensureSortable = function(cb){
       var geoFixAttemptAt = 0;
       function geoRecheck(){
         if (!geoEnabled) return;
+        /* master97（上智 round61 AUTO-PORT 項目3）: 定期再チェックでも
+           ネイティブの永続イベントキューを回収してから判定する（上智
+           round61 の geoPeriodStartTick → processStoredPresence と同じ
+           趣旨。法政の保存プレゼンスはネイティブ永続キュー＋証拠ログ
+           なので、回収 = drainPendingFenceFixes、判定材料 = 証拠ログ）。
+           ライブリスナーで届かずキューに残った入退域・SLC・monitor
+           イベントが、次の登録／前景復帰まで判定されないままになる
+           のを防ぐ。回収完了時に drain 側が processPresence() を呼び
+           直すため、ここでの判定はその後にもう一度走る。
+           hidden の間は回収しない（final30 の遅延ルール維持：背面起動
+           の時間予算で回収＋詳細読み込みを走らせない。前面に出た時の
+           visibilitychange 経路が回収する）。 */
+        if (!geoDrainHidden()){
+          var tickPlugin = campusFencePlugin();
+          if (tickPlugin) drainPendingFenceFixes(tickPlugin);
+        }
         processPresence();
         if (Date.now() - geoLastCheck < 4 * 60 * 1000) return;
         if (Date.now() - geoFixAttemptAt < 4 * 60 * 1000) return;
