@@ -98,7 +98,7 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     /// judgement no longer depends on the WebView JS being alive at entry
     /// time. The JS side drains the queue with `getPendingEvents()` on
     /// every register / foreground resume and judges each event by its
-    /// own timestamp. Capped at 100 events (oldest dropped).
+    /// own timestamp. Capped at 500 events (oldest dropped; raised from 100 in master98/final37, chain audit 2026-12-16 weakness A).
     private let defaultsEventsKey = "campusFence.events.v1"
     /// Persisted "was running" flags for SLC / CLMonitor (final32,
     /// Sophia round60 / Aoyama master62 shape and key names): on a
@@ -835,8 +835,13 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
     private func persistEvent(_ event: PluginCallResultData) {
         var events = persistedEvents()
         events.append(event)
-        if events.count > 100 {
-            events.removeFirst(events.count - 100)
+        // master98/final37: cap raised 100 -> 500 (chain audit
+        // 2026-12-16 weakness A). Hosei emits many events per day
+        // (slc + fix, stateInside per fence on every launch, enter +
+        // fix, exit); at cap 100 a busy few days could push out
+        // not-yet-judged events before the Web side drained them.
+        if events.count > 500 {
+            events.removeFirst(events.count - 500)
         }
         UserDefaults.standard.set(events, forKey: defaultsEventsKey)
     }

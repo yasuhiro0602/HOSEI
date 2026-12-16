@@ -7661,7 +7661,19 @@ window.__ensureSortable = function(cb){
         { bldg: "49", lat: 35.71091, lon: 139.52408, r: 100 },
         { bldg: "50", lat: 35.71031, lon: 139.52330, r: 185 }
       ];
-      function geoOnCampusAt(lat, lon){
+      function geoSignedDistM(lat, lon){
+        /* master99（chainfix2）: 最も近い判定円までの符号付き距離。
+           負 = 円の中、正 = 円の外まであと何mか。fix の誤差（accuracy）
+           と比べて「圏内かもしれない」を判定するために使う。 */
+        var best = geoDistanceM(lat, lon, GEO_CAMPUS.lat, GEO_CAMPUS.lon) - GEO_CAMPUS.radiusM;
+        for (var i = 0; i < GEO_BLDGS.length; i++){
+          var b = GEO_BLDGS[i];
+          var d = geoDistanceM(lat, lon, b.lat, b.lon) - b.r;
+          if (d < best) best = d;
+        }
+        return best;
+      }
+function geoOnCampusAt(lat, lon){
         if (geoDistanceM(lat, lon, GEO_CAMPUS.lat, GEO_CAMPUS.lon) <= GEO_CAMPUS.radiusM) return true;
         for (var i = 0; i < GEO_BLDGS.length; i++){
           var b = GEO_BLDGS[i];
@@ -7844,6 +7856,24 @@ window.__ensureSortable = function(cb){
           /* master93: 粗い fix は内外の証明には使わないが、その時刻に
              プレゼンス記録が存在したことだけは証拠ログに残す
              （欠席の信頼条件用。座標は残さない） */
+          geoEvNote((typeof pos.timestamp === "number" && pos.timestamp > 0) ? pos.timestamp : Date.now(), "ev");
+          geoLastLat = pos.coords.latitude; geoLastLon = pos.coords.longitude; geoPermDenied = false;
+          renderMapMe();
+          return;
+        }
+        /* master99（chainfix2）: 誤差帯の扱い。測定点が判定円の外でも、
+           誤差（accuracy）の範囲内に円がある場合は「本当は圏内だった
+           かもしれない」ので、圏外とは確定しない。従来は測定点だけの
+           距離で内外を決めていたため、屋内 fix（誤差65〜165m）が開始
+           時刻の前後に1回でも圏外判定になると、滞在区間が閉じられ・
+           圏外証拠が残り、キャンパス内にいたのに出席が付かない経路が
+           あった。誤差帯の fix は粗い fix（250m超）と同じく時刻のみの
+           "ev" 証拠として残す（圏内の証明にも圏外の証明にも使わない。
+           欠席の信頼条件は従来どおりで、誤差帯だからといって出席にも
+           欠席にも寄せない）。 */
+        var __acc = (typeof pos.coords.accuracy === "number" && pos.coords.accuracy >= 0) ? pos.coords.accuracy : null;
+        if (__acc !== null && geoSignedDistM(pos.coords.latitude, pos.coords.longitude) > 0 &&
+            geoSignedDistM(pos.coords.latitude, pos.coords.longitude) <= __acc){
           geoEvNote((typeof pos.timestamp === "number" && pos.timestamp > 0) ? pos.timestamp : Date.now(), "ev");
           geoLastLat = pos.coords.latitude; geoLastLon = pos.coords.longitude; geoPermDenied = false;
           renderMapMe();
@@ -8050,15 +8080,65 @@ window.__ensureSortable = function(cb){
           } catch (e) {}
         }
         if (!log || typeof log !== "object") log = {};
+        /* master99（chainfix2）: ログアウト中（uid マーカー無し）に
+           回収された証拠は guest キーに入る。ログイン後にそのまま
+           guest 側へ残ると、本人のアカウントでは二度と判定され
+           ない。アカウント側の読み込み時に guest の残を引き継ぐ
+           （旧キー引き継ぎと同じ考え方。アカウント側が空でも行う。
+           guest 側が空なら何もしない）。 */
+        try {
+          var __gk = GEOEV_KEY + "::guest";
+          if (key !== __gk){
+            var __guest = JSON.parse(localStorage.getItem(__gk) || "null");
+            if (__guest && typeof __guest === "object"){
+              Object.keys(__guest).forEach(function(ds){
+                if (Array.isArray(__guest[ds])){
+                  var __cur = Array.isArray(log[ds]) ? log[ds] : [];
+                  log[ds] = __cur.concat(__guest[ds]).sort(function(a, b){ return a.t - b.t; });
+                }
+              });
+              localStorage.setItem(key, JSON.stringify(log));
+              localStorage.removeItem(__gk);
+            }
+          }
+        } catch (e) {}
         geoEvCache = log; geoEvKeyCur = key;
         return log;
+      }
+      /* master98: 判定済みの日の印（アカウント別キー、証拠ログと対）。
+         judgeAutoSessionsNow の完全な判定パスを通過した日をここへ
+         記録し、geoEvSave の掃除はこの印がある日だけを対象にする。
+         印の無い日＝まだ判定が済んでいない日で、その証拠は古くても
+         消さない（チェーン監査 2026-12-16 の弱点B対策）。 */
+      var GEOEV_JUDGED_KEY = "hosei-mikata-geoev-judged-v1";
+      function geoJudgedKey(){
+        var uid = null;
+        try { uid = localStorage.getItem("mikata-auth-uid-v1"); } catch (e) {}
+        return GEOEV_JUDGED_KEY + "::" + (uid || "guest");
+      }
+      function geoJudgedLoad(){
+        var j = null;
+        try { j = JSON.parse(localStorage.getItem(geoJudgedKey()) || "null"); } catch (e) { j = null; }
+        if (!j || typeof j !== "object") j = {};
+        return j;
+      }
+      function geoJudgedSave(j){
+        try { localStorage.setItem(geoJudgedKey(), JSON.stringify(j)); } catch (e) {}
       }
       function geoEvSave(){
         try {
           var log = geoEvLoad();
-          /* 直近10日分だけ残す（古い日の再判定はしない） */
+          /* master98: 直近10日より前の日は「判定済み」の日だけ削除
+             する。未判定の日の証拠を消すと、その日の出席・欠席が
+             二度と判定できなくなるため。判定済みの印は
+             judgeAutoSessionsNow が付ける。印自体も10日より古い
+             ものは掃除する（判定済み日は従来どおり10日で掃除）。 */
           var cutoff = dateStrOf(new Date(Date.now() - 10 * 86400000));
-          Object.keys(log).forEach(function(ds){ if (ds < cutoff) delete log[ds]; });
+          var judged = geoJudgedLoad();
+          Object.keys(log).forEach(function(ds){ if (ds < cutoff && judged[ds]) delete log[ds]; });
+          var jChanged = false;
+          Object.keys(judged).forEach(function(ds){ if (ds < cutoff){ delete judged[ds]; jChanged = true; } });
+          if (jChanged) geoJudgedSave(judged);
           localStorage.setItem(geoEvKey(), JSON.stringify(log));
         } catch (e) {}
       }
@@ -8072,7 +8152,7 @@ window.__ensureSortable = function(cb){
         if (last && last.k === kind && Math.abs(last.t - ts) < 1500) return; /* 同種の連続観測は間引く */
         arr.push({ t: ts, k: kind });
         arr.sort(function(a, b){ return a.t - b.t; });
-        if (arr.length > 300) arr.splice(0, arr.length - 300);
+        if (arr.length > 600) arr.splice(0, arr.length - 600); /* master99（chainfix2）: 300→600。stateInside のバーストは 1.5 秒デデュープで潰れるが、fix が多い日でも朝の証拠（1限の判定材料）を落とさないため。1件 ~40B なので 600件/日 × 10日でも容量影響は小さい */
         geoEvSave();
       }
 /* 欠席の信頼条件（上智 round55 の geoAbsentTrustOK と同一）:
@@ -8183,6 +8263,18 @@ window.__ensureSortable = function(cb){
             if (ch && ch.type === "cancel") return; /* 休講（変更情報）は記録しない */
             var idx = meetingIdxForDate(c, ds);
             if (idx < 0) return; /* 休講日・開催日でない日は -1（記録しない） */
+            /* master99（chainfix2）: 教室文字列が「オンライン」の科目は
+               キャンパス滞在では出席を判定できない（自宅受講が正常）。
+               __ONDEMAND 一覧（347件）に入っていないオンライン科目が
+               科目データに 117 件あり、従来はキャンパス外にいると欠席
+               （自動）が付く経路があった。既に付いた自動記録は、根拠の
+               無い自動記録として取り消す（本人記録には触れない）。 */
+            var __roomStr = (c.room || (typeof byCode === "function" && byCode(c.code) && byCode(c.code).room) || "");
+            if (__roomStr.indexOf("オンライン") >= 0){
+              var __exOn = autoRecordFor(c.code, idx);
+              if (__exOn){ var __giOn = geoAutos.indexOf(__exOn); if (__giOn >= 0){ geoAutos.splice(__giOn, 1); __save(); } }
+              return;
+            }
             var verdict = geoStateAt(obs, startMs, endMs, now);
             var ex = autoRecordFor(c.code, idx);
             if (ex){
@@ -8210,6 +8302,16 @@ window.__ensureSortable = function(cb){
             recordAutoFor(c, idx, startMs, verdict);
           });
         });
+        /* master98: この完全な判定パスで走査した日を「判定済み」と
+           して印を付ける（geoEvSave の掃除対象はこの印がある日だけ。
+           証拠なし・日曜などで個別に return した日も、判定対象が
+           無いので同じく印を付けてよい）。 */
+        var judgedNow = geoJudgedLoad();
+        var jDirty = false;
+        Object.keys(log).forEach(function(ds){
+          if (!judgedNow[ds]){ judgedNow[ds] = 1; jDirty = true; }
+        });
+        if (jDirty) geoJudgedSave(judgedNow);
       }
       /* master90: processPresence は「滞在区間と授業時間帯の重なり」モデル
          （master85〜89）の精算入口だったが、確定仕様（開始時刻基準）への
@@ -8286,11 +8388,17 @@ window.__ensureSortable = function(cb){
            多摩7フェンスと小金井1フェンスを追加（計12本、iOS上限20本以内）。
            導出ルールは既存と同じ：担当する判定円すべてについて
            dist(フェンス中心, 建物中心) + 建物半径 + 40m を満たすこと。
-           検証は geo-audit-20261209/harness-geo-audit.js。 */
+           検証は geo-audit-20261209/harness-geo-audit.js。
+           【2026-12-16 chainfix2】全棟カバーを再計算したところ、master52
+           拡張で追加された19番の円（南端）が campus-south（275m）から
+           13m はみ出していた（dist113m＋r175m＝288m＞275m）。設計ルール
+           （dist＋建物半径＋40m＝328m）に復帰させ campus-south を 330m
+           に拡大。他の棟は被覆成立（余裕が設計40m未満の棟：35・38・
+           39・42・43。被覆自体は成立しているため半径は変更しない）。 */
         { id: "campus-center", lat: 35.6959,  lon: 139.7399,  radiusM: 435 },
         { id: "campus-west",   lat: 35.6964,  lon: 139.7366,  radiusM: 405 },
         { id: "campus-east",   lat: 35.6963,  lon: 139.7433,  radiusM: 385 },
-        { id: "campus-south",  lat: 35.6929,  lon: 139.7427,  radiusM: 275 },
+        { id: "campus-south",  lat: 35.6929,  lon: 139.7427,  radiusM: 330 },
         { id: "tama-main", lat: 35.61490, lon: 139.29790, radiusM: 285 },
         { id: "tama-east", lat: 35.61530, lon: 139.29920, radiusM: 250 },
         { id: "tama-west", lat: 35.61500, lon: 139.29460, radiusM: 290 },
@@ -8541,6 +8649,13 @@ window.__ensureSortable = function(cb){
         setTimeout(function(){ if (geoEnabled) drainNativeGeoEvents(); }, delay);
       }
       function drainPendingFenceFixes(plugin){
+        /* master98: 位置情報（自動記録）が OFF の間は回収しない。
+           getPendingEvents は読み取りでネイティブキューを空にする
+           破壊的読み取りで、OFF の間に回収すると、イベントは証拠
+           ログにも残らず（geoEvNote は OFF で無効）永遠に消える
+           （チェーン監査 2026-12-16 の弱点C）。ON に戻した後の
+           回収でまとめて判定される。ON の場合の挙動は従来どおり。 */
+        if (!geoEnabled) return;
         /* アプリが終了状態からフェンス入場で再起動された場合、入場時の
            測位はプラグイン側に貯まっている。登録の直後に回収する。
            master85: プラグインは入域／退出／fix を UserDefaults に永続保存
@@ -8554,8 +8669,14 @@ window.__ensureSortable = function(cb){
               /* master93: 回収中はイベント単位の判定を止め、全件を
                  証拠ログへ入れてから最後に一度だけ判定する（途中の
                  部分的な証拠で誤った自動記録を作らないため） */
+              /* master99（chainfix2）: 1件のイベント処理で例外が出ても
+                 バッチ全体を止めない。従来は例外でループが止まると
+                 geoDrainBatch が立ったまま（以後すべての判定が止まる）
+                 になり、キューは読み取り済みのため残りのイベントも
+                 失われる経路があった。件別に握り、最後は必ずバッチを
+                 解いて判定まで進める。 */
               geoDrainBatch = true;
-              for (var i = 0; i < evs.length; i++) handleFenceEvent(evs[i]);
+              for (var i = 0; i < evs.length; i++){ try { handleFenceEvent(evs[i]); } catch (e) {} }
               geoDrainBatch = false;
               processPresence();
               if (evs.length) presenceLateRetries = 0; else geoPresenceRetrySchedule();
@@ -8568,7 +8689,7 @@ window.__ensureSortable = function(cb){
           plugin.getPendingFixes().then(function(res){
             var fixes = (res && res.fixes) || [];
             geoDrainBatch = true;
-            for (var i = 0; i < fixes.length; i++) handleFenceFix(fixes[i]);
+            for (var i = 0; i < fixes.length; i++){ try { handleFenceFix(fixes[i]); } catch (e) {} }
             geoDrainBatch = false;
             processPresence();
             if (fixes.length) presenceLateRetries = 0; else geoPresenceRetrySchedule();
