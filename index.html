@@ -3506,7 +3506,7 @@ html[data-appearance="dark"] .task-expired-toggle{ color:#f2a3ae; }
 .soudan-row{ font-size:13px; display:flex; gap:8px; }
 .soudan-row span{ color:var(--app-ink); opacity:.62; font-weight:700; flex:none; }
 .soudan-how{ font-size:13.5px; line-height:1.65; margin:8px 0 10px; color:var(--app-ink); }
-.soudan-link{ font-size:13px; font-weight:700; color:var(--claret); } .soudan-extra{ margin-top:16px; border-top:1px dashed var(--app-line, #ddd); padding-top:16px; } .soudan-tag{ font-size:11px; font-weight:700; border:1.5px solid currentColor; border-radius:999px; padding:1px 8px; vertical-align:2px; }
+.soudan-link{ font-size:13px; font-weight:700; color:var(--claret); }
 .soudan-link.sub{ font-size:12.5px; font-weight:600; }
 .soudan-list-row{ padding:8px 0; border-top:1px solid var(--app-line); }
 .soudan-list-row b{ display:flex; align-items:center; font-size:14px; }
@@ -4182,8 +4182,8 @@ html, body{ overflow-x:hidden !important; }
             <div class="tt-dash" id="tt-week-changes" hidden></div>
             <div class="tt-dash" id="tt-deadlines" hidden></div>
             <div class="tt" id="tt-grid" role="grid" aria-label="週間時間割"></div>
-            <div class="credits-bar" id="tt-credits-bar" aria-label="今学期の合計単位数。タップで内訳を開閉"></div>
             </div>
+            <div class="credits-bar" id="tt-credits-bar" aria-label="今学期の合計単位数。タップで内訳を開閉"></div>
           </div>
 
           <script id="tt-snap-boot">
@@ -5839,20 +5839,22 @@ html, body{ overflow-x:hidden !important; }
               </div>
               <div class="acard">
                 <h3>窓口一覧</h3>
-                <div class="soudan-list-row"><b>学部窓口<span class="soudan-open closed" data-desk-badge="gakuji"></span></b><span>大内山校舎1階／履修・学籍・学費・成績・証明書</span><span class="soudan-row-hours">受付：平日10:00〜11:30／12:30〜16:00（4月・9月は9:00〜17:00）</span></div>
-                <div class="soudan-list-row"><b>グローバル教育センター<span class="soudan-open closed" data-desk-badge="global"></span></b><span>大内山校舎2階／留学・留学奨学金</span><span class="soudan-row-hours">月～金 9:00～17:00（11:30～12:30を除く）</span></div>
-                <div class="soudan-list-row"><b>学生センター<span class="soudan-open closed" data-desk-badge="gakusei"></span></b><span>外濠校舎1階／奨学金・課外活動・寮・学生生活</span><span class="soudan-row-hours">受付：月～金 9:00～11:30・12:30～17:00（奨学金・厚生課）</span></div>
-                <div class="soudan-list-row"><b>キャリアセンター<span class="soudan-open closed" data-desk-badge="career"></span></b><span>外濠校舎2階／就職・進路</span><span class="soudan-row-hours">個別相談：平日9:00〜17:00（火曜は10:00から、予約制）</span></div>
-                <div class="soudan-list-row"><b>診療所<span class="soudan-open closed" data-desk-badge="health"></span></b><span>ボアソナード・タワー2階／体調・ケガ・健康相談</span><span class="soudan-row-hours">診療：月～金10:00〜17:00（11:30〜12:30休憩）</span></div>
-                <div class="soudan-list-row"><b>学生相談室<span class="soudan-open closed" data-desk-badge="counsel"></span></b><span>富士見坂校舎4階／心の悩み（電話で予約）</span><span class="soudan-row-hours">受付：月～金9:00〜17:00（11:30〜12:30は昼休み）</span></div>
-                <div class="soudan-list-row"><b>障がい学生支援室<span class="soudan-open closed" data-desk-badge="special"></span></b><span>外濠校舎1階／合理的配慮の相談</span><span class="soudan-row-hours">対応：月～金9:00〜17:00（11:30〜12:30を除く）</span></div>
-                <div class="soudan-list-row"><b>ハラスメント相談室<span class="soudan-open closed" data-desk-badge="harass"></span></b><span>市ヶ谷キャンパス／事前予約制</span><span class="soudan-row-hours">開室：月～金9:30〜11:30／12:30〜16:30</span></div>
+                <div class="soudan-list-row"><b>学事センター<span class="soudan-open closed" data-desk-badge="gakuji"></span></b><span>2号館1階／履修・学籍・学費・成績・証明書</span><span class="soudan-row-hours">受付：平日10:00〜11:30／12:30〜15:30</span></div>
+                <div class="soudan-list-row"><b>アカデミック・アドバイザー／クラス主任<span class="soudan-open closed" data-desk-badge="advisor"></span></b><span>学科ごと／履修計画・成績・留学など学習全般の相談</span><span class="soudan-row-hours">時間は学科・教員ごとに異なります</span></div>
+                <div class="soudan-list-row"><b>グローバル教育センター<span class="soudan-open closed" data-desk-badge="global"></span></b><span>2号館1階／留学・留学奨学金</span><span class="soudan-row-hours">職員相談：平日（授業日）10:00〜11:30／12:30〜15:30・予約不要</span></div>
+                <div class="soudan-list-row"><b>学生センター<span class="soudan-open closed" data-desk-badge="gakusei"></span></b><span>2号館1階／奨学金・課外活動・寮・学生生活</span><span class="soudan-row-hours">受付：平日10:00〜11:30／12:30〜15:30（授業期間外は午後のみ）</span></div>
+                <div class="soudan-list-row"><b>キャリアセンター<span class="soudan-open closed" data-desk-badge="career"></span></b><span>2号館1階／就職・進路</span><span class="soudan-row-hours">開室：平日9:30〜17:00（11:30〜12:30は窓口対応なし）</span></div>
+                <div class="soudan-list-row"><b>健康支援（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="health"></span></b><span>ホフマン・ホール2階／体調・ケガ・病院紹介</span><span class="soudan-row-hours">受付：平日9:30〜11:30／12:30〜17:00</span></div>
+                <div class="soudan-list-row"><b>カウンセリングサービス（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="counsel"></span></b><span>10号館3階／心の悩み（予約制）</span><span class="soudan-row-hours">受付：平日9:30〜11:30／13:00〜16:30</span></div>
+                <div class="soudan-list-row"><b>障がい学生支援（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="special"></span></b><span>初回はメールで申込／合理的配慮の相談</span><span class="soudan-row-hours">対応：平日10:00〜11:30／12:30〜17:00</span></div>
+                <div class="soudan-list-row"><b>ハラスメント相談（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="harass"></span></b><span>Web 公式サイトから申込</span><span class="soudan-row-hours">申込制（窓口時間の公開なし）</span></div>
+                <div class="soudan-list-row"><b>なんでも相談窓口（ウェルネスセンター）<span class="soudan-open closed" data-desk-badge="nandemo"></span></b><span>Web 公式サイトから申込／行き先が分からないとき</span><span class="soudan-row-hours">申込制（Web 公式サイトから）</span></div>
               </div>
               <div class="acard">
                 <h3>情報について</h3>
-                <p>掲載情報は法政大学公式サイトの各窓口案内（相談窓口のご案内・学生相談室・キャリアセンター・診療所など）に基づきます（2026年12月確認）。受付時間などが変わることがあるので、行く前に公式ページで最新情報を確認してください。受付時間は学期中・平日の目安で、授業期間外や大学休業日は変わります。</p>
-                <a class="task-item sys-link" href="https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/" target="_blank" rel="noopener"><span><b>学生の相談窓口（公式）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
-                <a class="task-item sys-link" href="https://www.hosei.ac.jp/gakusei-sodanshitsu/" target="_blank" rel="noopener"><span><b>学生相談室（公式）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
+                <p>掲載情報は法政大学公式サイト「学生の相談窓口」とWeb 公式サイトの各窓口案内に基づきます（2026年11月確認）。受付時間などが変わることがあるので、行く前に公式ページで最新情報を確認してください。受付時間は学期中・平日の目安で、授業期間外や大学休業日は変わります。</p>
+                <a class="task-item sys-link" href="https://www.hosei.ac.jp/jpn/campuslife/soudan/" target="_blank" rel="noopener"><span><b>学生の相談窓口（公式）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
+                <a class="task-item sys-link" href="https://www.hosei.ac.jp/jpn/soudan/soudan_madoguchi/" target="_blank" rel="noopener"><span><b>学生相談の総合案内（Web 公式サイト）</b></span><span class="sys-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4L11 13"/><path d="M20 14v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V6a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></span></a>
               </div>
             </div>
           </div>
@@ -6798,9 +6800,8 @@ html, body{ overflow-x:hidden !important; }
                 <h3>表示する時限数</h3>
                 <p>授業がない時限の行は消せます。行を消しても、その行の科目データは消えません（表示だけ隠れます）。</p>
                 <div class="density-seg" id="ttset-maxp" role="group" aria-label="表示する時限数">
-                  <button type="button" data-maxp="4" aria-pressed="false">4限まで</button>
-                  <button type="button" data-maxp="5" aria-pressed="false">5限まで</button>
-                  <button type="button" data-maxp="6" aria-pressed="true" class="on">6限まで</button>
+                  <button type="button" data-maxp="5" aria-pressed="true" class="on">5限まで</button>
+                  <button type="button" data-maxp="6" aria-pressed="false">6限まで</button>
                 </div>
                 <p class="ttset-note" id="ttset-note"></p>
               </div>
@@ -9754,7 +9755,7 @@ function geoOnCampusAt(lat, lon){
          第20弾：土曜・オンデマのトグルは fullstate に保持する（ttMaxP と同じ経路）。
          保存値が無い初回だけ、配置済み科目（土曜＝day 5／オンデマ＝period 7）が
          あれば ON を初期値にして、置いた科目が黙って消えて見える事故を防ぐ。 */
-      var TT_MAXP = 6;      /* 表示する最大の時限（4 / 5 / 6） */
+      var TT_MAXP = 5;      /* 表示する最大の時限（初期表示は 5。6限は設定または自動展開で表示） */
       var TT_SHOW_OD = true; /* オンデマンド行の表示 */
       var TT_SHOW_SAT = false; /* 土曜日の表示（第20弾。初回は復元時に配置から初期化） */
       /* Part1 A: semantic break hints only (not a display-name field — the formal
@@ -9796,6 +9797,13 @@ function geoOnCampusAt(lat, lon){
         if (w <= 6.2) return " rm-f2";
         if (w <= 13) return " rm-f3";
         return " rm-f4";
+      }
+      /* master113: 教室が未定・教室名なし等のプレースホルダのときは、チップを
+         セル中央に置くための印（.rm-none）を付ける。通常の教室チップは対象外。 */
+      function roomNoneCls(r){
+        var t = cellRoom(r); if (!t) return "";
+        if (t === "未定" || t.indexOf("教室名なし") >= 0 || /^（[^）]*名なし）$/.test(t)) return " rm-none";
+        return "";
       }
       function titleHtml(c){
         if (c.customTitle) return esc(c.customTitle);
@@ -9863,7 +9871,7 @@ function geoOnCampusAt(lat, lon){
               html += '<button class="cell course'+(isCancel ? " cancelled" : "")+(isNowCell ? " nowcell" : "")+'" style="background:'+cellBg+';color:'+cellInk+'" data-course="'+c.code+'" data-day="'+c.day+'" data-period="'+c.period+'" aria-label="'+esc(dispTitle(c))+' '+DAYS[di]+p.n+'限 '+p.s+'–'+p.e+' 教室 '+esc(roomTxt)+(chg ? "（今週の変更："+chg.label+"）" : "")+'">' +
                 (chg ? '<span class="chg-badge '+(chg.type === "cancel" ? "cb-cancel" : "cb-room")+'">'+(chg.type === "cancel" ? "休" : chg.label)+'</span>' : '') +
                 '<span class="cn'+titleCls(c)+'">'+cellTitleHtml(c)+'</span>' +
-                (cellRoom(roomTxt) ? '<span class="room'+roomCls(roomTxt)+'" style="color:'+(isCancel ? darkInkOf(c) : pillTextOf(c))+'">'+esc(cellRoom(roomTxt))+'</span>' : '')+'</button>';
+                (cellRoom(roomTxt) ? '<span class="room'+roomCls(roomTxt)+roomNoneCls(roomTxt)+'" style="color:'+(isCancel ? darkInkOf(c) : pillTextOf(c))+'">'+esc(cellRoom(roomTxt))+'</span>' : '')+'</button>';
             } else {
               /* 空きコマは背景と同色の枠だけのマスとして見せる（＋なし）。タップでその曜限の追加シートが開く */
               html += '<button type="button" class="cell empty" data-add-day="'+di+'" data-add-period="'+p.n+'" aria-label="'+DAYS[di]+p.n+'限は空いています。タップして授業を追加"></button>';
@@ -9878,7 +9886,7 @@ function geoOnCampusAt(lat, lon){
             if (oc){
               html += '<button class="cell course" style="background:'+resBg(oc)+';color:'+resInk(oc)+'" data-course="'+oc.code+'" data-day="'+oc.day+'" data-period="'+oc.period+'" aria-label="'+esc(dispTitle(oc))+' '+DAYS[di]+' オンデマンド 教室 '+esc(oc.room)+'">' +
                 '<span class="cn'+titleCls(oc)+'">'+cellTitleHtml(oc)+'</span>' +
-                (cellRoom(oc.room) ? '<span class="room'+roomCls(oc.room)+'" style="color:'+pillTextOf(oc)+'">'+esc(cellRoom(oc.room))+'</span>' : '')+'</button>';
+                (cellRoom(oc.room) ? '<span class="room'+roomCls(oc.room)+roomNoneCls(oc.room)+'" style="color:'+pillTextOf(oc)+'">'+esc(cellRoom(oc.room))+'</span>' : '')+'</button>';
             } else {
               html += '<button type="button" class="cell empty" data-add-day="'+di+'" data-add-period="7" aria-label="'+DAYS[di]+' オンデマンドは空いています。タップして授業を追加"></button>';
             }
@@ -9985,7 +9993,7 @@ function geoOnCampusAt(lat, lon){
         var hiddenP = [], hiddenOD = [], hiddenSat = [];
         COURSES.forEach(function(c){
           if (!isPlaced(c)) return;
-          if (c.period >= 1 && c.period <= 6 && c.period > TT_MAXP) hiddenP.push(slotText(c) + "「" + dispTitle(c) + "」");
+          if (c.period >= 1 && c.period <= 6 && c.period > TT_MAXP){ var __hp = slotText(c) + "「" + dispTitle(c) + "」"; if (hiddenP.indexOf(__hp) < 0) hiddenP.push(__hp); }
           if (c.period === 7 && !TT_SHOW_OD) hiddenOD.push(DAYS[c.day] + "曜「" + dispTitle(c) + "」");
           if (c.period >= 1 && c.period <= 6 && c.day === 5 && !TT_SHOW_SAT) hiddenSat.push(DAYS[c.day] + "曜「" + dispTitle(c) + "」");
         });
@@ -10545,7 +10553,7 @@ function geoOnCampusAt(lat, lon){
         var nx = findNext(TODAY_IDX, mins);
         if (!nx){
           var anyToday = false;
-          for (var pi = 1; pi <= TT_MAXP; pi++){ if (courseAt(TODAY_IDX, pi)){ anyToday = true; break; } }
+          for (var pi = 1; pi <= 6; pi++){ if (courseAt(TODAY_IDX, pi)){ anyToday = true; break; } }
           if (!anyToday){ for (var oi = 0; oi < COURSES.length; oi++){ var oc = COURSES[oi]; if (oc && oc.period === 7 && oc.day === TODAY_IDX && oc.term === TT_TERM && coursePlaced(oc.code)){ anyToday = true; break; } } }
           if (anyToday) setStrip("今日の授業は終わりました", ""); else { setStrip("", ""); if (main.parentElement) main.parentElement.style.display = "none"; }
           setNsTarget(null);
@@ -11098,7 +11106,7 @@ function __splitGrading(rows){
             var sv = sessState[code][mi] || "";
             var auto = (!sv && geoEnabled && geoPerCourse[code] !== false) ? autoRecordFor(code, mi) : null;
             if (auto){
-              return extra.concat(['<li class="sess has-auto'+(cur?' cur':"")+'" data-sess="'+mi+'" role="button" tabindex="0" aria-label="第'+it.kai+'回は'+(auto.kind==="x" ? "授業開始時刻にキャンパスにいなかった記録" : "キャンパスにいた記録")+'から自動で「'+SESS_LABEL[auto.kind]+'」と記録されています（タップで本人記録に直せます）"><span class="wn">'+it.kai+'</span><span>'+esc(topic)+'<span class="auto-badge">自動</span></span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip s'+(auto.kind==="a"?"aa":auto.kind==="x"?"ax":"al")+'" data-chip="'+mi+'"'+(cur?' style="margin-left:6px"':"")+'>'+GEO_AUTO_LABEL[auto.kind]+'</span></li>']);
+              return extra.concat(['<li class="sess has-auto'+(cur?' cur':"")+'" data-sess="'+mi+'" role="button" tabindex="0" aria-label="第'+it.kai+'回は'+(auto.kind==="x" ? "授業開始時刻にキャンパスにいなかった記録" : "キャンパスにいた記録")+'から自動で「'+SESS_LABEL[auto.kind]+'」と記録されています（タップで本人記録に直せます）"><span class="wn">'+it.kai+'</span><span>'+esc(topic)+'</span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip s'+(auto.kind==="a"?"aa":auto.kind==="x"?"ax":"al")+'" data-chip="'+mi+'"'+(cur?' style="margin-left:6px"':"")+'>'+GEO_AUTO_LABEL[auto.kind]+'</span></li>']);
             }
             return extra.concat(['<li class="sess'+(cur?' cur':"")+'" data-sess="'+mi+'" role="button" tabindex="0" aria-label="第'+it.kai+'回の出欠を記録（タップで 出席→遅刻→欠席→休講→未記録）"><span class="wn">'+it.kai+'</span><span>'+esc(topic)+'</span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip '+(sv?("s"+sv):"")+'" data-chip="'+mi+'"'+(cur?' style="margin-left:6px"':"")+'>'+(sv?SESS_LABEL[sv]:"未記録")+'</span></li>']);
           }).reduce(function(a,b){ return a.concat(b); }, []).join("");
@@ -11170,7 +11178,7 @@ function __splitGrading(rows){
           courseSchedHTML(c) +
           '<div class="panel"><div class="ph">成績評価</div>'+gradHtml+'</div>' +
           '<div class="panel"><div class="ph">授業計画 <span class="weekpill">'+curWeekFor(c.term)+'週目</span></div>'+planHtml+
-            (geoAutos.some(function(d){ return d.code===code && geoEnabled && geoPerCourse[code] !== false; }) ? '<p class="src-note" style="margin-top:10px;line-height:1.75"><b>自動</b>＝位置情報の記録で埋まった回<br>違ったらその回をタップで修正（本人記録が優先）<br>確定は不要</p>' : '') +
+            (geoAutos.some(function(d){ return d.code===code && geoEnabled && geoPerCourse[code] !== false; }) ? '<p class="src-note" style="margin-top:10px;line-height:1.75">違ったらその回をタップで修正（本人記録が優先）<br>確定は不要</p>' : '') +
             '<p class="src-note" style="margin-top:8px">'+(function(){ var __a = annualOf(c), __r3 = annualRange(c); return __a ? 'この授業は通年で全'+__a.total+'回です（'+(c.term === "spring" ? "春学期" : "秋学期")+'は第'+(__r3.from+1)+'〜'+__r3.to+'回）' : 'この授業は全'+sessionItems(c).length+'回です'; })() + (function(){ var pi = planItems(c); var np = 0, nn = 0; pi.forEach(function(x){ if (x.kind === "p") np++; if (x.kind === "n") nn++; }); var t = ""; if (np) t += "。部の概要" + np + "件"; if (nn) t += (np ? "と" : "。") + "備考" + nn + "件"; if (t) t += "は授業回数に含めていません"; return t; })() + '。進行は休講・補講で前後します。各回をタップすると、その回だけの出欠を記録できます。</p>' + (planConf(c) === 'unresolved' ? '<p class="src-note" style="margin-top:8px">この科目はシラバスの記載形式のため、授業内容と開催回の対応が確定していません。出欠は開催順に記録されます。</p>' : '') + '</div>' +
           (function(){
             var nf = {};
@@ -12937,7 +12945,7 @@ function __splitGrading(rows){
               html += '<button type="button" class="cell course'+(on ? " rev-on" : "")+'" style="background:'+resBg(shim)+';color:'+resInk(shim)+'" data-rev="'+c.code+'" aria-pressed="'+(on ? "true" : "false")+'" aria-label="'+esc(dispTitle(c))+' '+DAYS[di]+p.n+'限 '+p.s+'–'+p.e+' 教室 '+esc(c.room)+(on ? "。単位は取得済み。タップで取り消し" : "。タップで単位を取れたことにする")+'">' +
                 (on ? '<span class="rev-check" aria-hidden="true">✓</span>' : '') +
                 '<span class="cn'+titleCls(shim)+'">'+titleHtml(shim)+'</span>' +
-                (cellRoom(c.room) ? '<span class="room'+roomCls(c.room)+'" style="color:'+pillTextOf(shim)+'">'+esc(cellRoom(c.room))+'</span>' : '')+'</button>';
+                (cellRoom(c.room) ? '<span class="room'+roomCls(c.room)+roomNoneCls(c.room)+'" style="color:'+pillTextOf(shim)+'">'+esc(cellRoom(c.room))+'</span>' : '')+'</button>';
             } else {
               html += '<div class="cell empty" aria-hidden="true"></div>';
             }
@@ -14364,7 +14372,17 @@ function __splitGrading(rows){
         (cal.ov || []).forEach(function(o){ if (o && o.date === tds) ovToday[o.code] = o; });
         var visDays = TT_SHOW_SAT ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4];
         var nowP = periodNow();
-        var html = '<div class="tt" role="grid" aria-label="' + esc(f.name) + 'の週間時間割" style="grid-template-columns:28px repeat(' + visDays.length + ',minmax(0,1fr))">';
+        /* master113: 友達グリッドも自分の時間割と同じセル寸法にする。
+           行テンプレートと高さは #tt-grid の実測（行 21px/昼休み 17px/行間 2px、
+           グリッド高 = 100svh - 173.5px、オンデマ行は minmax(72px,.72fr)）から
+           導いた式で、オンデマ行の分だけ差し引く。 */
+        var fRows = ["21px", "1fr", "1fr", "17px"];
+        for (var fp = 3; fp <= TT_MAXP; fp++) fRows.push("1fr");
+        var fH;
+        if (!TT_SHOW_OD) fH = "calc(100svh - 173.5px)";
+        else if (TT_MAXP >= 6) fH = "min(calc(52px + (100svh - 227.5px) * 0.89286), calc(100svh - 247.5px))";
+        else fH = "min(calc(50px + (100svh - 225.5px) * 0.87413), calc(100svh - 247.5px))";
+        var html = '<div class="tt" role="grid" aria-label="' + esc(f.name) + 'の週間時間割" style="grid-template-columns:28px repeat(' + visDays.length + ',minmax(0,1fr));height:' + fH + ';grid-template-rows:' + fRows.join(" ") + ';row-gap:2px;column-gap:2px">';
         html += "<div></div>";
         visDays.forEach(function(i){
           var hd = parseDateStr(dateStrForWeekday(i, 0));
@@ -14383,7 +14401,7 @@ function __splitGrading(rows){
               html += '<div class="cell course' + (isCancel ? " cancelled" : "") + '" style="background:' + (isCancel ? "#E9E3DB" : resBg(shim)) + ";color:" + (isCancel ? darkInkOf(shim) : resInk(shim)) + '" aria-label="' + esc(t.name || "") + " " + DAYS[di] + p.n + "限 " + p.s + "–" + p.e + " 教室 " + esc(roomTxt) + (o ? (isCancel ? "（今日は休講）" : "（今日は教室変更）") : "") + '">' +
                 (o ? '<span class="chg-badge ' + (isCancel ? "cb-cancel" : "cb-room") + '">' + (isCancel ? "休" : "教室変更") + "</span>" : "") +
                 '<span class="cn' + titleCls(shim) + '">' + cellTitleHtml(shim) + "</span>" +
-                (cellRoom(roomTxt) ? '<span class="room' + roomCls(roomTxt) + '" style="color:' + (isCancel ? darkInkOf(shim) : pillTextOf(shim)) + '">' + esc(cellRoom(roomTxt)) + "</span>" : "") + "</div>";
+                (cellRoom(roomTxt) ? '<span class="room' + roomCls(roomTxt) + roomNoneCls(roomTxt) + '" style="color:' + (isCancel ? darkInkOf(shim) : pillTextOf(shim)) + '">' + esc(cellRoom(roomTxt)) + "</span>" : "") + "</div>";
             } else {
               html += '<div class="cell empty"></div>';
             }
@@ -16328,12 +16346,32 @@ function __splitGrading(rows){
         }
         return { title: title, course: best ? best.course : "", courseCode: best ? best.code : "" };
       }
+      /* master113: LMS（Moodle等）の出欠セッションは課題ではないので取り込まない。
+         判定は上智と同一基準: タイトルが「出欠」そのもの、または区切り付きで
+         先頭/末尾に「出欠」が来るもの、および CATEGORIES に attendance を
+         持つもの（レポートや小テスト等の本物の締切は落とさない）。
+         ical 由来の課題は icalApplyItems が毎回作り直すため、既に取り込まれて
+         いる出欠項目も、次回取込・キャッシュ再適用で消える。手入力の課題
+         （icalUid なし）には一切触れない。 */
+      function icalIsAttendanceTitle(t){
+        t = String(t || "").trim();
+        if (t === "出欠") return true;
+        if (/^出欠[\s:：・\-ー―]/.test(t) || /[\s:：・\-ー―]出欠$/.test(t)) return true;
+        return false;
+      }
+      function icalIsAttendance(ev){
+        if (icalIsAttendanceTitle(ev && ev.summary)) return true;
+        var cats = String((ev && ev.cat) || "").split(",");
+        for (var i = 0; i < cats.length; i++){ if (cats[i].trim().toLowerCase() === "attendance") return true; }
+        return false;
+      }
       function icalMemoOf(desc){
         if (!desc) return "";
         var memo = String(desc).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
         return memo.length > 120 ? memo.slice(0, 120) + "…" : memo;
       }
       function icalApplyItems(items){
+        items = (items || []).filter(function(it){ return !icalIsAttendanceTitle(it && it.title); });
         /* フィード由来（icalUid付き）だけを入れ替え、手入力分には触れない。
            変更が無い場合は何もしない（復元等で tasks が差し替わった後の
            自己修復にも使う）。戻り値: 実際に差し替えたら true。 */
@@ -16361,7 +16399,9 @@ function __splitGrading(rows){
       function icalApplyEvents(events, via){
         var seenUid = {}, items = [];
         (events || []).forEach(function(ev){
+          if (icalIsAttendance(ev)) return;
           var m = icalMatchCourse(ev);
+          if (icalIsAttendanceTitle(m.title)) return;
           icalExpand(ev).forEach(function(occ){
             if (seenUid[occ.uid]) return;
             seenUid[occ.uid] = 1;
@@ -17311,27 +17351,28 @@ function __splitGrading(rows){
         });
       });
       var SOUDAN_ITEMS = [
-        { dkey:"gakuji", desk:"学部窓口", place:"大内山校舎1階", how:"履修登録・成績・試験など正課授業の手続きは、所属学部の学部窓口（大内山校舎1階）へ。学習内容の相談は各教員のオフィスアワーを利用してください", url:"https://www.hosei.ac.jp/campuslife/guide/jugyo/risyu_seiseki", link:"履修・成績（公式サイト）を開く", sub:"https://syllabus.hosei.ac.jp/", subLink:"WEBシラバスを開く" },
-        { dkey:"gakuji", desk:"学部窓口", place:"大内山校舎1階", how:"休学・退学の手続きや学費のことは所属学部の学部窓口（大内山校舎1階）へ。証明書の多くは大内山校舎1階の証明書自動発行機で発行できます（月～金 9:00～21:00、土 9:00～17:00）", url:"https://www.hosei.ac.jp/campuslife/guide/shinsei/kyugaku/gakubu/", link:"休学・退学の手続き（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/guide/shinsei/shomei/jidohakko/", subLink:"証明書自動発行機について" },
-        { dkey:"global", desk:"グローバル教育センター", place:"大内山校舎2階（市ヶ谷・国際交流課）", how:"留学の相談は市ヶ谷・大内山校舎2階の国際交流課へ（月～金 9:00～17:00、11:30～12:30を除く）。メール・電話・オンライン（Zoom）での相談も受け付けています。語学の学びの相談は同じく大内山校舎2階のGラウンジです", url:"https://www.global.hosei.ac.jp/contact/", link:"グローバル教育センター（公式サイト）を開く", sub:"https://www.global.hosei.ac.jp/", subLink:"グローバル教育センターのトップへ", extra:{ dkey:"mikata", desk:"留学生のミカタ", place:"オンライン（LINE・Zoom）", how:"フィリピン・セブ島専門の留学エージェント（学外サービス）。お客様からの手数料は0円で、1週間から留学できます。学校選び・費用の相談と見積もりは無料です", url:"https://ryugakuseinomikata.com/", link:"留学生のミカタの公式サイトを開く", sub:"https://lin.ee/qZWPiWD", subLink:"公式LINEで無料相談する" } },
-        { dkey:"gakusei", desk:"学生センター", place:"外濠校舎1階", how:"奨学金の相談は学生センター厚生課（外濠校舎1階）へ。サークル・課外活動や寮、学生生活の困りごとも学生センターで相談できます", url:"https://www.hosei.ac.jp/campuslife/shogaku/", link:"奨学金制度（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/katsudo/", subLink:"課外活動（公式サイト）を開く" },
-        { dkey:"career", desk:"キャリアセンター", place:"外濠校舎2階", how:"個別相談は予約制です（キャリア就職システムから予約。平日9:00〜17:00、火曜は10:00から）。就活年次でなくても、1年生から利用できます", url:"https://www.hosei.ac.jp/careercenter/", link:"キャリアセンター（公式サイト）を開く", sub:"https://www.hosei.ac.jp/careercenter/riyo/toiawase/", subLink:"お問い合わせ（場所・電話番号）へ" },
-        { dkey:"health", desk:"診療所", place:"ボアソナード・タワー2階", how:"体調不良やケガのときは市ヶ谷診療所へ。診療は月～金 10:00～17:00（11:30～12:30休憩、受付は終了15分前まで）、土曜休診。受診時は学生証とマイナ保険証を持参してください", url:"https://www.hosei.ac.jp/campuslife/support/kenko_sodan/sinryo/riyoannai/", link:"診療所利用案内（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/support/kenko_sodan/sinryo/", subLink:"診療所について" },
-        { dkey:"counsel", desk:"学生相談室", place:"富士見坂校舎4階", how:"心のモヤモヤは学生相談室でカウンセラーと一緒に考えられます。受付・相談は月～金 9:00～17:00（11:30～12:30は昼休み）。電話での予約が確実です", url:"https://www.hosei.ac.jp/gakusei-sodanshitsu/", link:"学生相談室（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/", subLink:"相談窓口の一覧へ" },
-        { dkey:"special", desk:"障がい学生支援室", place:"外濠校舎1階", how:"障がいのある学生の修学支援を行っています。支援内容は面談をしながら個々に決めます。まずは電話・メールで相談してください（月～金 9:00～17:00、11:30～12:30を除く）。早めの相談が安心です", url:"https://www.hosei.ac.jp/shogai_shienshitsu/", link:"障がい学生支援室（公式サイト）を開く", sub:"https://www.hosei.ac.jp/shogai_shienshitsu/map/", subLink:"バリアフリーマップへ" },
-        { dkey:"harass", desk:"ハラスメント相談室", place:"市ヶ谷キャンパス", how:"専門相談員が相談を受け付けています。相談者の意向を尊重し、承諾なしに内容を外部に漏らすことはありません。面談は事前予約制で、相談申込書の提出が必要です", url:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/harassment/", link:"ハラスメント相談室（公式サイト）を開く", sub:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/", subLink:"相談窓口の一覧へ" },
-        { dkey:"counsel", desk:"学生相談室", place:"富士見坂校舎4階", how:"「相談すべき部署が分からない」ときは学生相談室へ。大学生活で直面するさまざまな問題について一緒に考え、内容に応じて学内の各相談窓口につないでくれます", url:"https://www.hosei.ac.jp/campuslife/support/sodanmadoguchi/", link:"相談窓口の一覧（公式サイト）を開く", sub:"https://www.hosei.ac.jp/gakusei-sodanshitsu/", subLink:"学生相談室（公式サイト）を開く" }
+        { dkey:"gakuji", desk:"学事センター／アカデミック・アドバイザー", place:"学事センター：2号館1階", how:"手続きや制度のことは学事センターへ。履修計画・成績など学習全般の相談は、各学科のアカデミック・アドバイザーやクラス主任（教員）が受けています", url:"https://www.hosei.ac.jp/jpn/academic/", link:"授業履修／教務（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#study", subLink:"公式ページの「学業・留学など」へ" },
+        { dkey:"gakuji", desk:"学事センター", place:"2号館1階", how:"学籍（休学・退学など）・学費・証明書の窓口です。証明書はオンライン申請や自動発行機も使えます", url:"https://www.hosei.ac.jp/jpn/academic/", link:"授業履修／教務（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#study", subLink:"公式ページの「学業・留学など」へ" },
+        { dkey:"global", desk:"グローバル教育センター", place:"2号館1階", how:"職員への相談は2号館1階・予約不要（平日の授業日10:00〜11:30／12:30〜15:30）。専門の留学カウンセラーはLLC（6号館1階）で予約制。語学の学びの相談もLLCです", url:"https://www.hosei.ac.jp/jpn/studyabroad/international/studyabroad-counseling/study-abroad-counseling", link:"留学カウンセリング（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#study", subLink:"公式ページの「学業・留学など」へ" },
+        { dkey:"gakusei", desk:"学生センター", place:"2号館1階", how:"窓口・相談フォーム・電話で申し込めます（平日10:00〜11:30／12:30〜15:30）。課外活動・寮のほか、対人トラブルなど学生生活の困りごとも相談できます", url:"https://www.hosei.ac.jp/jpn/studentsupport/centerforstudentaffairs/", link:"学生センターの学生相談（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#studentlife", subLink:"公式ページの「課外活動・奨学金・寮」へ" },
+        { dkey:"career", desk:"キャリアセンター", place:"2号館1階", how:"個別相談はWeb（WEBキャリアセンター）から申し込みます。就活年次でなくても、1年生から利用できます", url:"https://www.hosei.ac.jp/jpn/career/", link:"キャリア・就職支援（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#career", subLink:"公式ページの「就職・進路」へ" },
+        { dkey:"health", desk:"健康支援（ウェルネスセンター）", place:"ホフマン・ホール2階", how:"平日9:30〜11:30／12:30〜17:00。医師との面談は予約制（窓口か電話で予約）。応急処置は昼休み時間も対応しています", url:"https://www.hosei.ac.jp/jpn/soudan/healthcare/service/", link:"健康支援の利用案内（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#bodyandmind", subLink:"公式ページの「心と身体」へ" },
+        { dkey:"counsel", desk:"カウンセリングサービス（ウェルネスセンター）", place:"10号館3階", how:"予約制です。公認心理師・臨床心理士と一緒に、直面している課題を考えます", url:"https://www.hosei.ac.jp/jpn/soudan/counsel/", link:"カウンセリングサービス（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#bodyandmind", subLink:"公式ページの「心と身体」へ" },
+        { dkey:"special", desk:"障がい学生支援（ウェルネスセンター）", place:"初回の相談申込はメールで", how:"初回はメールでの相談申込が原則です（学生番号・氏名・障がい名・相談したい内容を明記）。学生本人と大学が話し合い、可能な「合理的配慮」を提供します。支援開始まで1〜2か月かかることもあるので、早めの相談が安心です", url:"https://www.hosei.ac.jp/jpn/soudan/specialneeds/", link:"障がい学生支援（公式サイト）を開く", sub:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#disabled", subLink:"公式ページの「障がいのある学生への支援」へ" },
+        { dkey:"harass", desk:"ハラスメント相談（ウェルネスセンター）", place:"申し込みはWeb 公式サイトから", how:"セクシュアル／アカデミック／パワーなどのハラスメントの相談。学外の相談窓口も設置されています", url:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#harassment", link:"公式ページの「ハラスメント」へ（その場所に直接表示）", sub:"https://www.hosei.ac.jp/jpn/soudan/soudan_madoguchi/", subLink:"学生相談の総合案内（公式サイト）" },
+        { dkey:"nandemo", desk:"なんでも相談窓口（ウェルネスセンター）", place:"申し込みはWeb 公式サイトから", how:"「相談すべき部署が分からない」ときのための窓口。内容に応じて、学内の各相談窓口や学外の相談機関につないでくれます", url:"https://www.hosei.ac.jp/jpn/campuslife/soudan/#informationservice", link:"公式ページの「なんでも相談窓口」へ（その場所に直接表示）", sub:"https://www.hosei.ac.jp/jpn/soudan/soudan_madoguchi/", subLink:"学生相談の総合案内（公式サイト）" }
       ];
       var SOUDAN_DESKS = {
-        gakuji:  { hours:"平日 10:00〜11:30／12:30〜16:00（4月・9月は9:00〜17:00）", ranges:[[600,690],[750,960]], mid:[690,750,"休憩中（12:30から）"] },
-        global:  { hours:"月～金 9:00～17:00（11:30～12:30を除く）", ranges:[[540,690],[750,1020]] },
-        gakusei: { hours:"月～金 9:00～11:30・12:30～17:00（奨学金・厚生課）", ranges:[[540,690],[750,1020]] },
-        career:  { hours:"個別相談 平日 9:00〜17:00（火曜は10:00から、予約制）", ranges:[[540,1020]] },
-        health:  { hours:"診療 月～金 10:00〜17:00（11:30～12:30休憩）", ranges:[[600,690],[750,1020]], mid:[690,750,"休憩中（診療は12:30から）"] },
-        counsel: { hours:"月～金 9:00〜17:00（11:30〜12:30は昼休み）", ranges:[[540,690],[750,1020]], mid:[690,750,"昼休み（相談は12:30から）"] },
-        special: { hours:"月～金 9:00〜17:00（11:30〜12:30を除く）", ranges:[[540,690],[750,1020]] },
-        harass:  { hours:"月～金 9:30〜11:30／12:30〜16:30（事前予約制）", ranges:[[570,690],[750,990]] },
-        mikata:  { hours:"対応 8:00〜24:00", ranges:null, neutral:"オンライン" }
+        gakuji:  { hours:"平日10:00〜11:30／12:30〜15:30", ranges:[[600,690],[750,930]] },
+        advisor: { hours:"時間は学科・教員ごとに異なります", ranges:null, neutral:"学科ごと" },
+        global:  { hours:"平日（授業日）10:00〜11:30／12:30〜15:30", ranges:[[600,690],[750,930]] },
+        gakusei: { hours:"平日10:00〜11:30／12:30〜15:30（授業期間外は午後のみ）", ranges:[[600,690],[750,930]] },
+        career:  { hours:"開室 平日9:30〜17:00（11:30〜12:30は窓口対応なし）", ranges:[[570,1020]], mid:[690,750,"開室中（窓口は12:30から）"] },
+        health:  { hours:"平日9:30〜11:30／12:30〜17:00", ranges:[[570,690],[750,1020]], mid:[690,750,"応急処置のみ対応"] },
+        counsel: { hours:"平日9:30〜11:30／13:00〜16:30（予約制）", ranges:[[570,690],[780,990]] },
+        special: { hours:"対応 平日10:00〜11:30／12:30〜17:00", ranges:[[600,690],[750,1020]] },
+        harass:  { hours:"申込制（Web 公式サイトから）", ranges:null, neutral:"申込制" },
+        nandemo: { hours:"申込制（Web 公式サイトから）", ranges:null, neutral:"申込制" }
       };
       function soudanStatus(key){
         var d = SOUDAN_DESKS[key]; if (!d) return null;
@@ -17376,13 +17417,7 @@ function __splitGrading(rows){
             '<div class="soudan-row"><span>受付時間</span><b>' + (SOUDAN_DESKS[item.dkey] ? SOUDAN_DESKS[item.dkey].hours : '') + '</b></div>' +
             '<p class="soudan-how">' + item.how + '</p>' +
             '<a class="soudan-link" href="' + item.url + '" target="_blank" rel="noopener">' + item.link + '</a>' +
-            (item.sub ? '<br /><a class="soudan-link sub" href="' + item.sub + '" target="_blank" rel="noopener">' + item.subLink + '</a>' : '') +
-            (item.extra ? '<div class="soudan-extra"><div class="soudan-desk"><span>' + item.extra.desk + ' <span class="soudan-tag">学外</span></span>' + soudanBadgeHTML(item.extra.dkey) + '</div>' +
-            '<div class="soudan-row"><span>場所・申込</span><b>' + item.extra.place + '</b></div>' +
-            '<div class="soudan-row"><span>受付時間</span><b>' + (SOUDAN_DESKS[item.extra.dkey] ? SOUDAN_DESKS[item.extra.dkey].hours : '') + '</b></div>' +
-            '<p class="soudan-how">' + item.extra.how + '</p>' +
-            '<a class="soudan-link" href="' + item.extra.url + '" target="_blank" rel="noopener">' + item.extra.link + '</a>' +
-            (item.extra.sub ? '<br /><a class="soudan-link sub" href="' + item.extra.sub + '" target="_blank" rel="noopener">' + item.extra.subLink + '</a>' : '') + '</div>' : '');
+            (item.sub ? '<br /><a class="soudan-link sub" href="' + item.sub + '" target="_blank" rel="noopener">' + item.subLink + '</a>' : '');
           box.classList.add("on");
         });
       });
@@ -20488,7 +20523,16 @@ function __splitGrading(rows){
             localStorage.setItem("hosei-mikata-av-mig1", "1");
           }
         } catch (e) {}
-        try { if (typeof d.ttMaxP === "number") TT_MAXP = d.ttMaxP; } catch (e) {}
+        try {
+          /* 2026-12-20「最初は1〜5限」: 保存値5だけを明示的な選択として採用。
+             保存値6は旧デフォルトのため採用せず再導出する：6限の配置済み科目が
+             あれば6、なければ5。保存値が無い・6以外の場合も同じ再導出。
+             （アプリは保存のたびに ttMaxP を書くため既存ユーザーのほぼ全員に
+             6 が保存されており、そのまま活かすと既存ユーザーには何も変わらない。
+             明示的に6を選んだユーザーも一度だけ5に戻るが、設定で1タップで戻せる。） */
+          if (typeof d.ttMaxP === "number" && d.ttMaxP === 5) TT_MAXP = 5;
+          else TT_MAXP = COURSES.some(function(c){ return isPlaced(c) && c.period === 6; }) ? 6 : 5;
+        } catch (e) {}
         try {
           /* 第20弾：土曜・オンデマ行トグルの復元。保存値があればそれに従う。
              無い（この版の初回）場合は、ここまでに復元済みの配置から初期値を
@@ -21135,7 +21179,7 @@ html, body{ overflow-x:hidden !important; }
   }
 })();
 </script>
-<script id="fitgrid-js">(function(){var queued=false;function fit(){var view=document.querySelector("#view-tt"); if(!view) return;var tt=view.querySelector(".tt"); if(!tt) return;var vr=view.getBoundingClientRect();var tr=tt.getBoundingClientRect();var cur=parseFloat(tt.style.height)||0;var h=Math.round(vr.bottom-tr.top-(view.scrollTop||0));if(h>200 && Math.abs(h-cur)>=1) tt.style.height=h+"px";}function schedule(){ if(queued) return; queued=true;requestAnimationFrame(function(){ queued=false; fit(); }); }function boot(){ fit();var view=document.querySelector("#view-tt");if(view && window.MutationObserver){new MutationObserver(schedule).observe(view,{childList:true,subtree:true,attributes:true,attributeFilter:["style","class"]}); }if(window.ResizeObserver){ var ro=new ResizeObserver(schedule);if(view) ro.observe(view); }setTimeout(fit,300); setTimeout(fit,1200); setTimeout(fit,2500); }if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();window.addEventListener("resize",schedule);window.addEventListener("orientationchange",function(){ setTimeout(fit,350); });})();</script><script id="semsheet-js">(function(){var ROW=46;function setup(){var sheet=null;document.querySelectorAll(".sheet").forEach(function(sh){ if(sh.querySelector(".v2-sem-opt")) sheet=sh; });if(!sheet||sheet.dataset.semReady) return; sheet.dataset.semReady="1";sheet.classList.add("sem-sheet");var xbtn=sheet.querySelector(".sheet-head .xbtn");if(xbtn) xbtn.textContent="キャンセル";var head=sheet.querySelector(".sheet-head");var done=document.createElement("button");done.type="button"; done.className="sem-done"; done.textContent="完了";head.appendChild(done);var opts=Array.prototype.slice.call(sheet.querySelectorAll(".v2-sem-opt"));var data=opts.map(function(o){ var m=(o.textContent||"").match(/(\d{4})年度\s*(春|秋)学期/);return m?{el:o, year:m[1], term:m[2]==="春"?"春学期":"秋学期"}:null; }).filter(Boolean);if(!data.length) return;var years=[]; data.forEach(function(d){ if(years.indexOf(d.year)<0) years.push(d.year); });years.sort();var terms=["春学期","秋学期"];var screen=sheet.querySelector(".screen");var optsBox=opts[0].parentElement; if(optsBox) optsBox.classList.add("sem-opts-hidden");var wrap=document.createElement("div"); wrap.className="sem-wheels";wrap.innerHTML="<div class=\"sem-band\"></div>";function mkWheel(items){ var w=document.createElement("div"); w.className="sem-wheel";var pad=document.createElement("div"); pad.className="wp"; w.appendChild(pad);items.forEach(function(t){ var d=document.createElement("div"); d.className="sem-wi"; d.textContent=t; w.appendChild(d); });var pad2=document.createElement("div"); pad2.className="wp"; w.appendChild(pad2); return w; }var wy=mkWheel(years.map(function(y){ return y+"年"; }));var wt=mkWheel(terms);wrap.appendChild(wy); wrap.appendChild(wt);screen.insertBefore(wrap, screen.firstChild);function selIdx(w){ return Math.max(0, Math.min(w.children.length-3, Math.round(w.scrollTop/ROW))); }function paint(w){ var i=selIdx(w); Array.prototype.forEach.call(w.querySelectorAll(".sem-wi"), function(el, j){ el.classList.toggle("sel", j===i); }); }[wy,wt].forEach(function(w){w.addEventListener("scroll", function(){ requestAnimationFrame(function(){ paint(w); }); }, {passive:true});w.addEventListener("click", function(e){ var it=e.target.closest(".sem-wi"); if(!it) return;var idx=Array.prototype.indexOf.call(w.querySelectorAll(".sem-wi"), it);w.scrollTo({top:idx*ROW, behavior:"smooth"}); });});function parseOpt(o){ var m=(o.textContent||"").match(/(\d{4})年度\s*(春|秋)学期/);return m?{el:o, year:m[1], term:m[2]==="春"?"春学期":"秋学期"}:null; }function current(){ var live=sheet.querySelectorAll(".v2-sem-opt");for(var i=0;i<live.length;i++){ if(live[i].querySelector(".chk")) { var p=parseOpt(live[i]); if(p) return p; } }var last=parseOpt(live[live.length-1]); return last; }function reset(){ var c=current();wy.scrollTop=years.indexOf(c.year)*ROW; wt.scrollTop=terms.indexOf(c.term)*ROW;paint(wy); paint(wt); }new MutationObserver(function(){ if(sheet.classList.contains("on")) setTimeout(reset, 60); }).observe(sheet,{attributes:true,attributeFilter:["class"]});if(sheet.classList.contains("on")) setTimeout(reset, 60); else reset();sheet.addEventListener("click", function(e){ if(e.target===sheet && xbtn) xbtn.click(); });done.addEventListener("click", function(e){ e.stopPropagation();var y=years[selIdx(wy)], t=terms[selIdx(wt)];var cur=current();if(cur && cur.year===y && cur.term===t){ if(xbtn) xbtn.click(); return; }var live=sheet.querySelectorAll(".v2-sem-opt");for(var i=0;i<live.length;i++){ var p=parseOpt(live[i]);if(p && p.year===y && p.term===t){ p.el.click(); return; } }if(xbtn) xbtn.click(); });}if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",setup); else setup();var boot=new MutationObserver(function(){ setup(); if(document.querySelector(".sem-sheet")) boot.disconnect(); });boot.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});})();</script><script defer src="i18n-en.js"></script>
+<script id="semsheet-js">(function(){var ROW=46;function setup(){var sheet=null;document.querySelectorAll(".sheet").forEach(function(sh){ if(sh.querySelector(".v2-sem-opt")) sheet=sh; });if(!sheet||sheet.dataset.semReady) return; sheet.dataset.semReady="1";sheet.classList.add("sem-sheet");var xbtn=sheet.querySelector(".sheet-head .xbtn");if(xbtn) xbtn.textContent="キャンセル";var head=sheet.querySelector(".sheet-head");var done=document.createElement("button");done.type="button"; done.className="sem-done"; done.textContent="完了";head.appendChild(done);var opts=Array.prototype.slice.call(sheet.querySelectorAll(".v2-sem-opt"));var data=opts.map(function(o){ var m=(o.textContent||"").match(/(\d{4})年度\s*(春|秋)学期/);return m?{el:o, year:m[1], term:m[2]==="春"?"春学期":"秋学期"}:null; }).filter(Boolean);if(!data.length) return;var years=[]; data.forEach(function(d){ if(years.indexOf(d.year)<0) years.push(d.year); });years.sort();var terms=["春学期","秋学期"];var screen=sheet.querySelector(".screen");var optsBox=opts[0].parentElement; if(optsBox) optsBox.classList.add("sem-opts-hidden");var wrap=document.createElement("div"); wrap.className="sem-wheels";wrap.innerHTML="<div class=\"sem-band\"></div>";function mkWheel(items){ var w=document.createElement("div"); w.className="sem-wheel";var pad=document.createElement("div"); pad.className="wp"; w.appendChild(pad);items.forEach(function(t){ var d=document.createElement("div"); d.className="sem-wi"; d.textContent=t; w.appendChild(d); });var pad2=document.createElement("div"); pad2.className="wp"; w.appendChild(pad2); return w; }var wy=mkWheel(years.map(function(y){ return y+"年"; }));var wt=mkWheel(terms);wrap.appendChild(wy); wrap.appendChild(wt);screen.insertBefore(wrap, screen.firstChild);function selIdx(w){ return Math.max(0, Math.min(w.children.length-3, Math.round(w.scrollTop/ROW))); }function paint(w){ var i=selIdx(w); Array.prototype.forEach.call(w.querySelectorAll(".sem-wi"), function(el, j){ el.classList.toggle("sel", j===i); }); }[wy,wt].forEach(function(w){w.addEventListener("scroll", function(){ requestAnimationFrame(function(){ paint(w); }); }, {passive:true});w.addEventListener("click", function(e){ var it=e.target.closest(".sem-wi"); if(!it) return;var idx=Array.prototype.indexOf.call(w.querySelectorAll(".sem-wi"), it);w.scrollTo({top:idx*ROW, behavior:"smooth"}); });});function parseOpt(o){ var m=(o.textContent||"").match(/(\d{4})年度\s*(春|秋)学期/);return m?{el:o, year:m[1], term:m[2]==="春"?"春学期":"秋学期"}:null; }function current(){ var live=sheet.querySelectorAll(".v2-sem-opt");for(var i=0;i<live.length;i++){ if(live[i].querySelector(".chk")) { var p=parseOpt(live[i]); if(p) return p; } }var last=parseOpt(live[live.length-1]); return last; }function reset(){ var c=current();wy.scrollTop=years.indexOf(c.year)*ROW; wt.scrollTop=terms.indexOf(c.term)*ROW;paint(wy); paint(wt); }new MutationObserver(function(){ if(sheet.classList.contains("on")) setTimeout(reset, 60); }).observe(sheet,{attributes:true,attributeFilter:["class"]});if(sheet.classList.contains("on")) setTimeout(reset, 60); else reset();sheet.addEventListener("click", function(e){ if(e.target===sheet && xbtn) xbtn.click(); });done.addEventListener("click", function(e){ e.stopPropagation();var y=years[selIdx(wy)], t=terms[selIdx(wt)];var cur=current();if(cur && cur.year===y && cur.term===t){ if(xbtn) xbtn.click(); return; }var live=sheet.querySelectorAll(".v2-sem-opt");for(var i=0;i<live.length;i++){ var p=parseOpt(live[i]);if(p && p.year===y && p.term===t){ p.el.click(); return; } }if(xbtn) xbtn.click(); });}if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",setup); else setup();var boot=new MutationObserver(function(){ setup(); if(document.querySelector(".sem-sheet")) boot.disconnect(); });boot.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});})();</script><script defer src="i18n-en.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <script type="module">
@@ -23919,6 +23963,27 @@ window.__catChip = function(c){
   } catch (e) {}
 })();
 </script>
+<style id="master113-fixes">
+/* master113 (2026-12-20) (1): 単位パネル通常フロー化。単位バーは .tt-fill の外へ
+   移した（DOM変更と対）。 .tt-fill は固定高をやめて min-height にし、単位バーの
+   占有分（90px）を差し引いた calc(100% + 20px) とすることで、閉じた状態の
+   グリッド寸法は従来と一致し、開いた状態ではパネルが通常フローで下に広がる
+   （グリッドは縮まない・セルに重ならない）。実ブラウザ計測で検証。 */
+#view-tt .tt-fill{ height:auto; min-height:calc(100% + 20px); }
+/* master113 (2): 教室プレースホルダ（未定・教室名なし系）のチップはセル中央に
+   置き、左右の余白を均等にする（左5px・右5pxを確保した上で自動マージン）。 */
+.cell.course .room.rm-none{ left:5px; right:5px; margin-left:auto; margin-right:auto; width:fit-content; text-align:center; }
+/* master113 (3): 友達の時間割を自分の時間割と同じ文字サイズ・セル見た目にする。
+   セル高と行は friendWeekGridHTML のインライン指定（#tt-grid 実測由来）。
+   横幅はシート側の余白を自分の時間割（左右10px）に合わせて揃える。 */
+#sheet-friend .cell.course .cn{ font-size:11.9px !important; line-height:1.24 !important; font-weight:800; }
+#sheet-friend .cell.course .cn.f-m{ font-size:11.4px !important; line-height:1.25 !important; }
+#sheet-friend .cell.course .cn.f-s{ font-size:10.4px !important; line-height:1.24 !important; letter-spacing:-.02em; }
+#sheet-friend .cell.course{ justify-content:center; }
+#sheet-friend .screen{ padding-left:10px; padding-right:10px; }
+#sheet-friend .panel:has(.tt){ padding-left:0; padding-right:0; }
+#sheet-friend .panel:has(.tt) .ph{ padding-left:16px; padding-right:16px; }
+</style>
 </body>
 </html>
 
