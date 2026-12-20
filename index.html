@@ -4178,7 +4178,7 @@ html, body{ overflow-x:hidden !important; }
             <!-- master90 (final25 (5)): 時間割左上の「第何週」表示は康裕の指示で削除（表示のみ）。
                  週計算（curWeekFor）・詳細の週バッジ・「今週」ハイライトは従来どおり使う。 -->
             <div id="announce-banner" hidden></div>
-            <div class="next-strip" aria-label="次の授業"><span class="ns-main" id="ns-main"></span><span class="ns-time" id="ns-time"></span><span class="geo-chip" id="geo-chip" role="status" aria-label="現在地：キャンパスにいます" hidden style="display:none"><i aria-hidden="true"></i>キャンパスにいます</span></div>
+            <div class="next-strip" aria-label="次の授業"><span class="ns-main" id="ns-main"></span><span class="ns-time" id="ns-time"></span></div>
             <div class="tt-dash" id="tt-week-changes" hidden></div>
             <div class="tt-dash" id="tt-deadlines" hidden></div>
             <div class="tt" id="tt-grid" role="grid" aria-label="週間時間割"></div>
@@ -10487,10 +10487,13 @@ function geoOnCampusAt(lat, lon){
       }
 
       /* ---------- next-class strip (Now/Next) ----------
-         バナーに出すのは3つだけ：①次の授業（科目名）②時間（曜限＋開始時刻）
-         ③位置情報（geo-chip）。「空きコマ」チップ・「あす」・教室番号・
-         残り時間などは出さない（教室はグリッド側で見える）。
-         授業中はその授業名と時間帯、授業がない時は科目名の位置にその旨だけ。 */
+         master114（康裕の指示・全大学）：バーに出すのは対象授業の
+         「○限」と「教室番号」だけ。科目名・曜日・時刻・現在地チップ
+         （キャンパス内／外）は出さない（チップ要素自体をバーから外した。
+         位置情報の自動記録・設定側の表示は無変更）。
+         対象の選び方は従来どおり：授業中はその授業（休講の回は対象に
+         しない）、それ以外は findNext の次の授業。対象が無いときは
+         文言を出さずバー自体を隠す（従来の空状態＝非表示に合わせた）。 */
       function findNext(fromDay, fromMins){
         for (var off = 0; off < 6; off++){
           var di = (fromDay + off) % 6;
@@ -10522,45 +10525,51 @@ function geoOnCampusAt(lat, lon){
           });
         }
       }
+      /* バーに出す教室番号：グリッドのセルと同じ cellRoom 表記。
+         未定などのプレースホルダと、「…で確認」「…を参照」のような
+         案内文（教室番号として読めない長い文字列）は出さない。
+         幅の数え方は roomCls と同じ（上限 13 = rm-f4 の上限）。 */
+      function nsRoomText(c){
+        if (!c || roomNoneCls(c.room)) return "";
+        var t = cellRoom(c.room);
+        if (!t) return "";
+        var w = 0; for (var i = 0; i < t.length; i++) w += (t.charCodeAt(i) < 0x2E80 ? 0.55 : 1);
+        return w <= 13 ? t : "";
+      }
       function renderNextStrip(){
         var main = document.getElementById("ns-main"), time = document.getElementById("ns-time");
         if (!main || !time) return;
+        var strip = main.parentElement;
         var d = new Date(); var mins = d.getHours() * 60 + d.getMinutes();
-        function setStrip(subject, timeText){
-          main.textContent = subject;
-          main.title = subject;
-          time.textContent = timeText || "";
-          time.title = time.textContent;
-          time.style.display = timeText ? "" : "none";
-          if (subject && main.parentElement) main.parentElement.style.display = "";
-        }
-        if (TODAY_IDX < 0){
-          setStrip("今日の授業はありません", "");
+        function hideStrip(){
+          main.textContent = ""; main.title = "";
+          time.textContent = ""; time.title = ""; time.style.display = "none";
+          if (strip) strip.style.display = "none";
           setNsTarget(null);
-          return;
         }
+        function showStrip(c, period){
+          var room = nsRoomText(c);
+          main.textContent = period + "限";
+          main.title = main.textContent;
+          time.textContent = room;
+          time.title = room;
+          time.style.display = room ? "" : "none";
+          if (strip) strip.style.display = "";
+          setNsTarget(c);
+        }
+        if (TODAY_IDX < 0){ hideStrip(); return; }
         var nowP = periodNow();
         if (nowP !== null){
           var c0 = courseAt(TODAY_IDX, nowP);
-          var p0 = PERIODS[nowP - 1];
           if (c0){
             var chg0 = effChange(c0.code, dateStrForWeekday(TODAY_IDX, 0));
-            setStrip(cellNameTrim(dispTitle(c0)) + (chg0 && chg0.type === "cancel" ? "（休講）" : ""), DAYS[TODAY_IDX] + nowP + "限 " + p0.s + "–" + p0.e);
-            setNsTarget(c0);
-            return;
+            if (!(chg0 && chg0.type === "cancel")){ showStrip(c0, nowP); return; }
+            /* 授業中のコマが休講なら、その回は対象にせず次の授業を探す */
           }
         }
         var nx = findNext(TODAY_IDX, mins);
-        if (!nx){
-          var anyToday = false;
-          for (var pi = 1; pi <= 6; pi++){ if (courseAt(TODAY_IDX, pi)){ anyToday = true; break; } }
-          if (!anyToday){ for (var oi = 0; oi < COURSES.length; oi++){ var oc = COURSES[oi]; if (oc && oc.period === 7 && oc.day === TODAY_IDX && oc.term === TT_TERM && coursePlaced(oc.code)){ anyToday = true; break; } } }
-          if (anyToday) setStrip("今日の授業は終わりました", ""); else { setStrip("", ""); if (main.parentElement) main.parentElement.style.display = "none"; }
-          setNsTarget(null);
-          return;
-        }
-        setStrip(cellNameTrim(dispTitle(nx.c)), DAYS[nx.c.day] + nx.c.period + "限 " + nx.p.s);
-        setNsTarget(nx.c);
+        if (!nx){ hideStrip(); return; }
+        showStrip(nx.c, nx.c.period);
       }
 
       /* ---------- 時間割ダッシュボード：今週の変更＋近い締切 ----------
