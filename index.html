@@ -17341,7 +17341,7 @@ function __splitGrading(rows){
         if (id === "view-day"){ if (dayMode === "month") renderMonth(); else { dayNeedScroll = true; renderDay(); } }
         if (id === "view-map") mapGeoOnOpen();
         if (id === "view-task"){ try { icalTabAutoRefresh(); } catch(e){} } /* master77: 課題タブを開くたび自動更新（30秒ガード・無言・URL連携時のみ） */
-        if (id === "view-reg" || id === "view-friend" || id === "view-review" || id === "view-map"){ try { window.__ensureFullCourses(function(){}); } catch(e){} }
+        if (id === "view-reg" || id === "view-friend" || id === "view-review" || id === "view-map" || id === "view-me"){ try { window.__ensureFullCourses(function(){}); } catch(e){} }
         if (id === "view-syl"){ try { if (!__fullCoursesReady) window.__ensureFullCourses(function(ok){ if (!ok){ var __el = document.getElementById("syl-list"); if (__el) __el.innerHTML = '<div class="src-note" style="padding:18px 6px">科目データを読み込めませんでした。通信状態を確認して、もう一度シラバスを開いてください。</div>'; } }); } catch(e){} try { renderSyl(); } catch(e){} }
         layoutTabPill();
       }
@@ -20368,9 +20368,30 @@ function __splitGrading(rows){
             crevMineAll().forEach(function(x){ if (x.id === id) r = x; });
             if (!r) return;
             var c = (typeof byCode === "function") ? byCode(r.code) : null;
-            if (!c) return;
-            document.getElementById("sheet-creview-mine").classList.remove("on");
-            openCreview(c, "form");
+            if (c) {
+              document.getElementById("sheet-creview-mine").classList.remove("on");
+              openCreview(c, "form");
+              return;
+            }
+            /* master116: 科目カタログ（全17,876件）が未ロードの間は byCode が
+               null を返し、従来はここで無言 return していたため、時間割に
+               入っていない科目のレビュー編集がタップ完全無反応になっていた
+               （監査 verify-crevedit-20261221 で再現）。無言で終わらせず、
+               全カタログのロードを起動し、完了後に再検索してフォームを
+               開く。読み込み中はボタン自体に表示する。 */
+            if (typeof window.__ensureFullCourses !== "function") return;
+            var origLabel = b.textContent;
+            b.disabled = true;
+            b.textContent = "読込中…";
+            window.__ensureFullCourses(function(ok){
+              b.disabled = false;
+              b.textContent = origLabel;
+              if (!ok) return;
+              var c2 = (typeof byCode === "function") ? byCode(r.code) : null;
+              if (!c2) return;
+              document.getElementById("sheet-creview-mine").classList.remove("on");
+              openCreview(c2, "form");
+            });
           });
         });
         body.querySelectorAll("[data-crvdel]").forEach(function(b){
@@ -20582,6 +20603,23 @@ function __splitGrading(rows){
           else TT_SHOW_SAT = COURSES.some(function(c){ return isPlaced(c) && c.day === 5; });
           if (typeof d.ttShowOd === "boolean") TT_SHOW_OD = d.ttShowOd;
           else TT_SHOW_OD = COURSES.some(function(c){ return isPlaced(c) && c.period === 7; });
+        } catch (e) {}
+        try {
+          /* master116: オンデマ行の表示を一度だけ初期値（ON）へ戻す移行。
+             第20弾の復元フォールバックは、保存値が無い場合に「配置済みの
+             オンデマ科目が無ければ OFF」を導出する。旧バージョンから状態を
+             引き継いだ利用者では、この導出結果（OFF）がそのまま保存され
+             続け、オンデマ行が欠けた分だけ時限セルが縦に伸びていた
+             （440x956・バー表示ありで 125.95px → 144.50px、約+15%。
+             上智はオンデマ行ありの 125.95px。康裕実機報告 2026-12-21）。
+             オンデマ行はセル寸法の構成要素であり、宣言上の初期値は ON
+             （var TT_SHOW_OD = true）なので、移行で一度だけ ON に戻す。
+             移行後に設定で OFF へ変更した場合は、フラグ済みのため二度と
+             触らない（利用者の選択を尊重する）。 */
+          if (!localStorage.getItem("hosei-mikata-odrow-mig-v1")) {
+            TT_SHOW_OD = true;
+            localStorage.setItem("hosei-mikata-odrow-mig-v1", "1");
+          }
         } catch (e) {}
         try { if (Array.isArray(d.tasks)) __repArr(tasks, d.tasks); } catch (e) {}
         try { if (Array.isArray(d.taskHistory)) __repArr(taskHistory, d.taskHistory); } catch (e) {}

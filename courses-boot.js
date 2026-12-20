@@ -18,7 +18,7 @@ window.__TTIDX = {"10001":[["西洋史（春期スクーリング）","通信教
     if (!d) return;
     try { (d.inTT || []).forEach(addCode); } catch (e) {}
     try { [d.placed, d.pseq].forEach(function(o){ if (o) Object.keys(o).forEach(function(k){ addCode(k.split("|")[0]); }); }); } catch (e) {}
-    try { if (d.crev) Object.keys(d.crev).forEach(addCode); } catch (e) {}
+    try { (d.crev || []).forEach(function(r){ addCode(r && r.code); }); } catch (e) {}
     try { if (d.dateOv) Object.keys(d.dateOv).forEach(function(ds){ var byC = d.dateOv[ds] || {}; Object.keys(byC).forEach(addCode); }); } catch (e) {}
     try { (d.myEvents || []).forEach(function(ev){ if (ev) addCode(ev.courseCode); }); } catch (e) {}
     try { (d.tasks || []).forEach(function(t){ if (t) addCode(t.courseCode); }); } catch (e) {}
