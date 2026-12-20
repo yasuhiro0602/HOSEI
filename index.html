@@ -4255,6 +4255,25 @@ html, body{ overflow-x:hidden !important; }
                 }
               }
               try { localStorage.removeItem("hosei-mikata-ttsnap-v1"); } catch (e) {}
+              /* master117(final52): Web 版数ゲート（駒澤で真因確定した型の点検）。
+                 スナップショットの可否判定はデータのダイジェストと週だけが
+                 対象で、Web の版（描画コードの形状）を含まない。そのため版が
+                 変わってもデータが同じだと、旧版が焼いたグリッド HTML を
+                 そのまま描く余地が残っていた。版が変わった初回起動では
+                 スナップショットだけを全キー削除し、このセッションの実描画
+                 から作り直させる。ログイン・時間割・課題などの状態キーには
+                 一切触らない。なお法政のクラウド状態（fullstate）にスナップ
+                 ショットは含まれない（保存先は端末内の専用キーのみで、
+                 __stateExport/__stateImport は snap に触れない）ため、駒澤の
+                 「取り込みが旧形状を再注入する」経路は法政には無い。 */
+              try {
+                if (localStorage.getItem("hosei-mikata-webver-v1") !== "master117") {
+                  var __wvRm = [];
+                  for (var __wvI = 0; __wvI < localStorage.length; __wvI++){ var __wvK = localStorage.key(__wvI); if (__wvK && __wvK.indexOf("hosei-mikata-ttsnap-v1") === 0) __wvRm.push(__wvK); }
+                  for (var __wvJ = 0; __wvJ < __wvRm.length; __wvJ++) localStorage.removeItem(__wvRm[__wvJ]);
+                  localStorage.setItem("hosei-mikata-webver-v1", "master117");
+                }
+              } catch (e) {}
               if (!__snapUid) { try { window.__bootDiagSnap = { state: "guest", wk: null, codes: null }; } catch (e) {} return; }
               var raw = localStorage.getItem("hosei-mikata-ttsnap-v1::" + __snapUid);
               if (!raw) { try { window.__bootDiagSnap = { state: "none", wk: null, codes: null }; } catch (e) {} return; }
@@ -7084,7 +7103,7 @@ html, body{ overflow-x:hidden !important; }
             </div>
             <p style="margin:18px 8px 0;font-size:12px;line-height:1.7;color:#8a8a95;text-align:center">本アプリは、時間割・出欠・課題の管理と科目情報の閲覧ができるサービスです。</p>
             <div style="text-align:center;padding:20px 0 8px;font-size:12px;color:#8a8a95"><a href="terms.html" style="color:#8a8a95;text-decoration:none">利用規約</a><span style="margin:0 10px;color:#c9c9d1">|</span><a href="privacy.html" style="color:#8a8a95;text-decoration:none">プライバシーポリシー</a></div>
-            
+            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master117</p>
           </div>
 
           <!-- tab bar -->
@@ -18380,11 +18399,16 @@ function __splitGrading(rows){
       }
       var crvForm = null;
       function crevTermLabel(c){ return c.term === "autumn" || c.term === "fall" ? "秋学期" : "春学期"; }
-      function openCreview(c, mode){
+      function openCreview(c, mode, mineOverride){
         if (!c) return;
-        var mine = crevMineFor(c.code, c.teacher, CREV_YEAR);
+        var mine = mineOverride || crevMineFor(c.code, c.teacher, CREV_YEAR);
         crvForm = {
           course: c,
+          /* master117: カタログに無い科目のレビュー編集では、呼び出し側が
+             レビューレコード自体を渡し、prefill と更新先をそのレコードに
+             固定する（crevMineFor は現行年度キーで探すため、年度の違う
+             レビューや Firestore のみのレコードを取りこぼすことがある） */
+          mineRec: mineOverride || null,
           rakutan: mine ? (mine.rakutan || 0) : 0,
           juujitsu: mine ? (mine.juujitsu || 0) : 0,
           osusume: mine ? (mine.osusume || 0) : 0,
@@ -18548,7 +18572,7 @@ function __splitGrading(rows){
             nen = profile.year ? String(profile.year) + "年" : "";
           }
         } catch (e) {}
-        var mine = crevMineFor(c.code, c.teacher, CREV_YEAR);
+        var mine = crvForm.mineRec || crevMineFor(c.code, c.teacher, CREV_YEAR);
         var saved = null;
         if (mine){
           mine.rakutan = crvForm.rakutan; mine.juujitsu = crvForm.juujitsu; mine.osusume = crvForm.osusume;
@@ -20378,17 +20402,35 @@ function __splitGrading(rows){
                入っていない科目のレビュー編集がタップ完全無反応になっていた
                （監査 verify-crevedit-20261221 で再現）。無言で終わらせず、
                全カタログのロードを起動し、完了後に再検索してフォームを
-               開く。読み込み中はボタン自体に表示する。 */
-            if (typeof window.__ensureFullCourses !== "function") return;
+               開く。読み込み中はボタン自体に表示する。
+               master117(final52): ロード完了後もカタログに存在しない科目
+               （年度で消えた科目など）は再検索でも null のままで、無言
+               return が残っていた。編集に必要な情報（科目コード・教員・
+               学期・自分の評価とコメント）はレビューレコード自体に揃って
+               いるため、カタログに無い場合はレコードから組み立てた科目で
+               フォームを開き、既存の評価・コメントを prefill する。
+               ロード自体の失敗時も同じ扱いにし、無言で終わる経路を残さない。
+               科目名はレコードに無いため、コードを表示名の代替にする
+               （自分のレビュー一覧の表示フォールバックと同じ）。 */
+            var openOrphan = function(){
+              var stub = {
+                code: r.code,
+                teacher: r.teacher || "",
+                title: r.name || r.title || r.code,
+                term: (r.term === "秋学期") ? "autumn" : "spring"
+              };
+              document.getElementById("sheet-creview-mine").classList.remove("on");
+              openCreview(stub, "form", r);
+            };
+            if (typeof window.__ensureFullCourses !== "function") { openOrphan(); return; }
             var origLabel = b.textContent;
             b.disabled = true;
             b.textContent = "読込中…";
             window.__ensureFullCourses(function(ok){
               b.disabled = false;
               b.textContent = origLabel;
-              if (!ok) return;
-              var c2 = (typeof byCode === "function") ? byCode(r.code) : null;
-              if (!c2) return;
+              var c2 = ok ? ((typeof byCode === "function") ? byCode(r.code) : null) : null;
+              if (!c2) { openOrphan(); return; }
               document.getElementById("sheet-creview-mine").classList.remove("on");
               openCreview(c2, "form");
             });
@@ -20491,7 +20533,11 @@ function __splitGrading(rows){
           friends: FRIENDS, shareMaster: shareMaster, shareUserSet: shareUserSet, startupMode: startupMode, lastTabView: lastTabView,
           tabOrder: tabOrder, tabOrderSub: tabOrderSub,
           attLim: (typeof attLimitMap === "function") ? attLimitMap() : undefined,
-          monthGroup: (typeof monthGroupCourses !== "undefined") ? (monthGroupCourses ? "on" : "off") : undefined };
+          monthGroup: (typeof monthGroupCourses !== "undefined") ? (monthGroupCourses ? "on" : "off") : undefined,
+          /* master117: オンデマ行移行の適用済みマーカー。状態自身に持たせ、
+             この版以降が書いた状態には常に 1 が入る（旧状態には無い）。
+             クラウド同期でも strip されず状態と一緒に運ばれる。 */
+          odRowMig: 1 };
       }
       function __save(){
         try {
@@ -20510,6 +20556,7 @@ function __splitGrading(rows){
       function __repObj(dst, src){ Object.keys(dst).forEach(function(k){ delete dst[k]; }); Object.keys(src).forEach(function(k){ dst[k] = src[k]; }); }
       function __persistRestore(){
         var d = null;
+        var __odMigApplied = false; /* master117: この復元でオンデマ行移行を適用したら真 */
         try { var raw = localStorage.getItem(__fsKey()); if (raw) d = JSON.parse(raw); } catch (e) {}
         if (!d || d.v !== 1) { __save(); return; }
         try { if (Array.isArray(d.inTT)) __repArr(IN_TT, d.inTT); } catch (e) {}
@@ -20614,12 +20661,19 @@ function __splitGrading(rows){
              上智はオンデマ行ありの 125.95px。康裕実機報告 2026-12-21）。
              オンデマ行はセル寸法の構成要素であり、宣言上の初期値は ON
              （var TT_SHOW_OD = true）なので、移行で一度だけ ON に戻す。
-             移行後に設定で OFF へ変更した場合は、フラグ済みのため二度と
-             触らない（利用者の選択を尊重する）。 */
-          if (!localStorage.getItem("hosei-mikata-odrow-mig-v1")) {
-            TT_SHOW_OD = true;
-            localStorage.setItem("hosei-mikata-odrow-mig-v1", "1");
-          }
+             master117(final52): 「一度だけ」の判定をグローバルの
+             localStorage フラグ（hosei-mikata-odrow-mig-v1）から状態自身の
+             版マーカー（odRowMig）へ作り替えた。フラグ方式では
+             (1) フラグ消費後に是正値が保存される前に終了すると false が
+             永久化する、(2) クラウド取り込みで false が戻ると再移行しない、
+             (3) ゲスト側の復元でフラグを消費すると本人の状態に効かない、
+             という経路が残っていた（実機未効の再調査 2026-12-21）。
+             状態ごとに判定するため取り込み・切替の全経路で効き、適用した
+             復元では完了直後に即保存して是正値とマーカーを永続化する
+             （復元末尾の __odMigApplied 処理）。移行後に設定で OFF へ
+             変更した場合は、マーカー済みの状態として二度と触らない
+             （利用者の選択を尊重する）。 */
+          if (d.odRowMig !== 1) { TT_SHOW_OD = true; __odMigApplied = true; }
         } catch (e) {}
         try { if (Array.isArray(d.tasks)) __repArr(tasks, d.tasks); } catch (e) {}
         try { if (Array.isArray(d.taskHistory)) __repArr(taskHistory, d.taskHistory); } catch (e) {}
@@ -20698,6 +20752,14 @@ function __splitGrading(rows){
             try { localStorage.setItem("hosei-mikata-month-group", monthGroupCourses ? "on" : "off"); } catch (e) {}
           }
         } catch (e) {}
+        /* master117: オンデマ行移行を適用した復元では、是正値とマーカーを
+           この場で即永続化する。__save は __lastSaved と同一内容だと書き出し
+           を省略するが、クラウド取り込み（__stateImport）は復元前に輸入した
+           原文をそのままディスクへ書いており、是正後のスナップショットが
+           取り込み前の内容と一致すると省略されて原文（false・マーカー無し）
+           が残ってしまう。そのため移行時に限り重複判定を外して必ず書く。
+           保存前にアプリが終了しても、次回はマーカー済みの状態が復元される。 */
+        if (__odMigApplied) { try { __lastSaved = null; __save(); } catch (e) {} }
         __lastSaved = JSON.stringify(__snapshot());
         /* 第23弾：復元した共有設定（全体オン/オフ・友だちごと）を共有UIへ反映する */
         try { renderShareUI(); } catch (e) {}
