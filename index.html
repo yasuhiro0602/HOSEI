@@ -4057,8 +4057,8 @@ html, body{ overflow-x:hidden !important; }
 #tt-grid .cell.course .cn.f-m{ font-size:11.4px !important; line-height:1.25 !important; }
 #tt-grid .cell.course .cn.f-s{ font-size:10.4px !important; line-height:1.24 !important; letter-spacing:-.02em; }
 #view-tt .tt{ gap:2px !important; }
-#view-tt .next-strip{ padding-top:5px !important; padding-bottom:5px !important; margin-bottom:4px !important; }
-#view-tt{ padding-top:0px !important; }
+#view-tt .next-strip{ padding-top:7px !important; padding-bottom:7px !important; margin-bottom:6px !important; }
+#view-tt{ padding-top:2px !important; }
 
 
 /* weeklabel-fix (2026-12-07): 「今週は第何週か」を時間割上部に常時表示する。
@@ -9840,14 +9840,34 @@ function geoOnCampusAt(lat, lon){
         var slotMap = slotWinners();
         /* 行構成は表示設定に追従させる。グリッド全体の高さは CSS のまま
            （1画面フィット）で、1fr の行が残りの高さを再配分する */
-        var rows = ["21px"];
+        /* master115: セルサイズを上智に統一（康裕の指示 2026-12-20）。
+           見出し行 22px・昼休み行 18px は上智 renderTT の実値と同一。
+           従来の法政値（21px/17px）から変更。 */
+        var rows = ["22px"];
         PERIODS.forEach(function(p){
           if (p.n > TT_MAXP) return;
           rows.push("1fr");
-          if (p.n === 2) rows.push("17px");
+          if (p.n === 2) rows.push("18px");
         });
         if (TT_SHOW_OD) rows.push("minmax(72px,.72fr)");
         g.style.gridTemplateRows = rows.join(" ");
+        /* master115: 友達グリッド（friendWeekGridHTML）が自分の時間割と
+           同じセル寸法を正確に再現できるよう、確定した行寸法を控える。
+           1fr 行の実寸はグリッド高から逆算する（オンデマ行は
+           minmax(72px,.72fr) の解決規則どおり）。 */
+        try {
+          var __np = 0; PERIODS.forEach(function(p){ if (p.n <= TT_MAXP) __np++; });
+          var __H = g.getBoundingClientRect().height, __gap = 2, __fixed = 22 + 18 + __gap * (__np + 1 + (TT_SHOW_OD ? 1 : 0));
+          var __cell = null, __od = null;
+          if (__H > 0 && __np > 0){
+            if (TT_SHOW_OD){
+              var __u = (__H - __fixed) / (__np + 0.72);
+              if (0.72 * __u >= 72){ __cell = __u; __od = 0.72 * __u; }
+              else { __od = 72; __cell = (__H - __fixed - 72) / __np; }
+            } else { __cell = (__H - __fixed) / __np; }
+            if (__cell && __cell > 0) window.__ttGeom = { cell: __cell, od: __od, maxp: TT_MAXP, showOd: !!TT_SHOW_OD, np: __np };
+          }
+        } catch (e) {}
         var visDays = TT_SHOW_SAT ? [0,1,2,3,4,5] : [0,1,2,3,4];
         g.style.gridTemplateColumns = "28px repeat(" + visDays.length + ",minmax(0,1fr))";
         var html = "<div></div>";
@@ -14382,13 +14402,23 @@ function __splitGrading(rows){
         var visDays = TT_SHOW_SAT ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4];
         var nowP = periodNow();
         /* master113: 友達グリッドも自分の時間割と同じセル寸法にする。
-           行テンプレートと高さは #tt-grid の実測（行 21px/昼休み 17px/行間 2px、
-           グリッド高 = 100svh - 173.5px、オンデマ行は minmax(72px,.72fr)）から
-           導いた式で、オンデマ行の分だけ差し引く。 */
-        var fRows = ["21px", "1fr", "1fr", "17px"];
+           master115: 見出し行・昼休み行を上智統一値（22px/18px）に合わせ、
+           セル高は renderTT が控えた実寸（window.__ttGeom）をそのまま
+           px で並べて再現する（従来の近似式は、上のストリップ表示有無で
+           自分のグリッド高が変わるとズレたため）。実寸が無い場合のみ
+           従来式にフォールバックする。 */
+        var fRows = ["22px", "1fr", "1fr", "18px"];
         for (var fp = 3; fp <= TT_MAXP; fp++) fRows.push("1fr");
         var fH;
-        if (!TT_SHOW_OD) fH = "calc(100svh - 173.5px)";
+        var __geom = (typeof window !== "undefined") ? window.__ttGeom : null;
+        if (__geom && __geom.maxp === TT_MAXP && __geom.np >= 1){
+          var __px = function(v){ return (Math.round(v * 100) / 100) + "px"; };
+          var __fr = ["22px"];
+          for (var gp = 1; gp <= TT_MAXP; gp++){ __fr.push(__px(__geom.cell)); if (gp === 2) __fr.push("18px"); }
+          var __sum = 22 + 18 + __geom.cell * __geom.np + 2 * (__fr.length - 1);
+          fRows = __fr; fH = __px(__sum);
+        }
+        else if (!TT_SHOW_OD) fH = "calc(100svh - 173.5px)";
         else if (TT_MAXP >= 6) fH = "min(calc(52px + (100svh - 227.5px) * 0.89286), calc(100svh - 247.5px))";
         else fH = "min(calc(50px + (100svh - 225.5px) * 0.87413), calc(100svh - 247.5px))";
         var html = '<div class="tt" role="grid" aria-label="' + esc(f.name) + 'の週間時間割" style="grid-template-columns:28px repeat(' + visDays.length + ',minmax(0,1fr));height:' + fH + ';grid-template-rows:' + fRows.join(" ") + ';row-gap:2px;column-gap:2px">';
@@ -23944,8 +23974,8 @@ window.__catChip = function(c){
 #tt-grid .cell.course .cn.f-m{ font-size:11.4px !important; line-height:1.25 !important; }
 #tt-grid .cell.course .cn.f-s{ font-size:10.4px !important; line-height:1.24 !important; letter-spacing:-.02em; }
 #view-tt .tt{ gap:2px !important; }
-#view-tt .next-strip{ padding-top:5px !important; padding-bottom:5px !important; margin-bottom:4px !important; }
-#view-tt{ padding-top:0px !important; }
+#view-tt .next-strip{ padding-top:7px !important; padding-bottom:7px !important; margin-bottom:6px !important; }
+#view-tt{ padding-top:2px !important; }
 </style>
 <style id="weeklabel-fix">
 /* weeklabel-fix (2026-12-07): 「今週は第何週か」を時間割上部に常時表示する。
@@ -23992,6 +24022,24 @@ window.__catChip = function(c){
 #sheet-friend .screen{ padding-left:10px; padding-right:10px; }
 #sheet-friend .panel:has(.tt){ padding-left:0; padding-right:0; }
 #sheet-friend .panel:has(.tt) .ph{ padding-left:16px; padding-right:16px; }
+</style>
+<style id="master115-fixes">
+/* master115 (2026-12-20) (1): セルサイズの上智統一に伴う歪み防止。
+   master113 で .tt-fill を min-height 化したため、非常に長い科目名
+   （英字タイトル等）を置くとグリッドの高さが不定になり、1fr 行が
+   最も長い内容に引きずられて全行が伸び、グリッド全体が画面外まで
+   膨らむ挙動があった（実ブラウザ計測: 667px 高でグリッド 889px）。
+   上智は .tt-fill が固定高（calc(100% + 110px)）でこの挙動が無い。
+   法政も単位バーの占有分を差し引いた固定高 calc(100% + 20px) に
+   戻し、高さを確定させる。閉じた状態の寸法は min-height 時と同一
+   （実測で一致を確認）。単位バーは .tt-fill の外にあるため、開いても
+   グリッドは縮まない（master113 の修正は維持される）。 */
+#view-tt .tt-fill{ height:calc(100% + 20px); }
+/* master115 (2): 文字のこぼれ防止（康裕の追加指示）。長い科目名が
+   セルの枠外へ描画されないよう、授業セルでクリッピングする。
+   教室チップはセル内 absolute 配置、変更バッジもセル内側（top:4px）
+   のため影響しない。通常の長さの科目名では表示は従来どおり。 */
+#tt-grid .cell.course, #sheet-friend .cell.course{ overflow:hidden; }
 </style>
 </body>
 </html>
