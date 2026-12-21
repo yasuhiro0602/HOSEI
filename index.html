@@ -4267,11 +4267,11 @@ html, body{ overflow-x:hidden !important; }
                  __stateExport/__stateImport は snap に触れない）ため、駒澤の
                  「取り込みが旧形状を再注入する」経路は法政には無い。 */
               try {
-                if (localStorage.getItem("hosei-mikata-webver-v1") !== "master117") {
+                if (localStorage.getItem("hosei-mikata-webver-v1") !== "master118") {
                   var __wvRm = [];
                   for (var __wvI = 0; __wvI < localStorage.length; __wvI++){ var __wvK = localStorage.key(__wvI); if (__wvK && __wvK.indexOf("hosei-mikata-ttsnap-v1") === 0) __wvRm.push(__wvK); }
                   for (var __wvJ = 0; __wvJ < __wvRm.length; __wvJ++) localStorage.removeItem(__wvRm[__wvJ]);
-                  localStorage.setItem("hosei-mikata-webver-v1", "master117");
+                  localStorage.setItem("hosei-mikata-webver-v1", "master118");
                 }
               } catch (e) {}
               if (!__snapUid) { try { window.__bootDiagSnap = { state: "guest", wk: null, codes: null }; } catch (e) {} return; }
@@ -4963,6 +4963,22 @@ html, body{ overflow-x:hidden !important; }
               if (tb) tb.addEventListener('click', function(){ showTeacher(c.teacher); });
               var wb=document.getElementById('rev-write'), form=document.getElementById('rev-form');
               var rate={r:0, j:0, f:0, t:0}, attVal='', tagVals=[], lineVal='', gradeVal='';
+              /* master118: この科目に自分のレビューが既にあれば「編集」と
+                 して扱う。従来は入口が無く、常に空の新規フォームから
+                 投稿するしかなかったため、自分のレビューが二重に表示
+                 されていた（verify118-20261221 R3 で再現）。 */
+              var myUidR=(window.__fbAccount && window.__fbAccount.uid) || '';
+              var storeR=(typeof realByCode!=='undefined' && realByCode[c.code]) || null;
+              var editItem=null;
+              if (storeR && storeR.reviews){
+                for (var ei=0; ei<storeR.reviews.length; ei++){
+                  var it0=storeR.reviews[ei];
+                  if (!it0) continue;
+                  if (it0.id && it0.id.indexOf('local_')===0){ editItem=it0; break; }
+                  if (myUidR && it0.full && it0.full.uid===myUidR){ editItem=it0; break; }
+                }
+              }
+              if (editItem && wb) wb.textContent='自分のレビューを編集する';
               function starBtns(el, key){
                 el.innerHTML=[1,2,3,4,5].map(function(n){ return '<button type="button" class="rev-star-btn" data-n="'+n+'">★</button>'; }).join('');
                 el.querySelectorAll('.rev-star-btn').forEach(function(b){
@@ -5008,19 +5024,49 @@ html, body{ overflow-x:hidden !important; }
                   document.querySelectorAll('#rev-grades .rev-lv-chip').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-grade')===gradeVal); });
                 });
               });
-              if (wb) wb.addEventListener('click', function(){ form.hidden=false; wb.hidden=true; form.scrollIntoView({block:'nearest'}); });
+              function prefillRevForm(){
+                if (!editItem || !editItem.full) return;
+                var f=editItem.full;
+                rate.r=f.rakutan||0; rate.j=f.juujitsu||0; rate.f=f.failRisk||0; rate.t=f.testDiff||0;
+                attVal=f.attendance||''; tagVals=(f.tags||[]).slice(); gradeVal=f.grade||''; lineVal=f.line||'';
+                [['rev-rate-r','r'],['rev-rate-j','j'],['rev-rate-f','f'],['rev-rate-t','t']].forEach(function(pair){
+                  var el=document.getElementById(pair[0]); if (!el) return;
+                  el.querySelectorAll('.rev-star-btn').forEach(function(x){ x.classList.toggle('on', parseInt(x.getAttribute('data-n'),10)<=rate[pair[1]]); });
+                });
+                document.querySelectorAll('#rev-att .rev-att-chip').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-att')===attVal); });
+                document.querySelectorAll('#rev-tags .rev-lv-chip').forEach(function(x){ x.classList.toggle('on', tagVals.indexOf(x.getAttribute('data-tag'))>=0); });
+                var lineIsChip=false;
+                document.querySelectorAll('#rev-lines .rev-lv-chip').forEach(function(x){ var on=x.getAttribute('data-line')===lineVal; if (on) lineIsChip=true; x.classList.toggle('on', on); });
+                var lf2=document.getElementById('rev-line-free');
+                if (lf2 && lineVal && !lineIsChip) lf2.value=lineVal;
+                document.querySelectorAll('#rev-grades .rev-lv-chip').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-grade')===gradeVal); });
+                var ta=document.getElementById('rev-comment'); if (ta) ta.value=f.comment||'';
+                var sb=document.getElementById('rev-submit'); if (sb) sb.disabled=!(rate.r>0 && rate.j>0);
+              }
+              if (wb) wb.addEventListener('click', function(){ form.hidden=false; wb.hidden=true; prefillRevForm(); form.scrollIntoView({block:'nearest'}); });
               var cb=document.getElementById('rev-form-close'); if (cb) cb.addEventListener('click', function(){ form.hidden=true; wb.hidden=false; });
               document.getElementById('rev-submit').addEventListener('click', function(){
                 var cmt=document.getElementById('rev-comment').value.trim();
                 var obj={ code:c.code, teacher:c.teacher, year:2026, term:'', rakutan:rate.r, juujitsu:rate.j, osusume:0, failRisk:rate.f, testDiff:rate.t, attendance:attVal, grade:gradeVal, tags:tagVals.slice(), line:lineVal, comment:cmt, fac:'', nen:'' };
                 if (window.__fbAccount && typeof window.__fbSaveReview==='function'){ try { window.__fbSaveReview(obj); } catch(e){} }
                 var store=realByCode[c.code] || (realByCode[c.code]={teacher:c.teacher, reviews:[]});
-                store.reviews.push({ id:'local_'+Date.now(), j:rate.j, r:rate.r, f:rate.f, t:rate.t, att:attVal, text:((lineVal? lineVal+' ':'')+(cmt||'')).trim() || '（コメントなし）', meta:'あなた ・ たった今', ts:Date.now(), full:Object.assign({}, obj, {ts:Date.now()}) });
+                /* master118: 編集時は同一レコードを置き換える（id と
+                   full.uid を引き継ぎ、自分の local_ 重複も掃除する）。
+                   新規投稿時のみ push する。 */
+                var fullObj=Object.assign({}, (editItem && editItem.full) ? editItem.full : {}, obj, {ts:Date.now()});
+                var newItem={ id: editItem ? editItem.id : 'local_'+Date.now(), j:rate.j, r:rate.r, f:rate.f, t:rate.t, att:attVal, text:((lineVal? lineVal+' ':'')+(cmt||'')).trim() || '（コメントなし）', meta:'あなた ・ たった今', ts:Date.now(), full:fullObj };
+                if (editItem){
+                  var ixE=store.reviews.indexOf(editItem);
+                  if (ixE>=0) store.reviews[ixE]=newItem; else store.reviews.push(newItem);
+                  store.reviews=store.reviews.filter(function(x){ return x===newItem || !(x.id && x.id.indexOf('local_')===0); });
+                } else {
+                  store.reviews.push(newItem);
+                }
                 saveCache(); rebuild(); renderAll();
                 var ni=COURSES.findIndex(function(x){ return x.code===c.code; });
                 openDetail(ni>=0? ni : ci);
               });
-              if (openForm){ var f2=document.getElementById('rev-form'); if (f2) f2.hidden=false; var w2=document.getElementById('rev-write'); if (w2) w2.hidden=true; }
+              if (openForm){ var f2=document.getElementById('rev-form'); if (f2) f2.hidden=false; var w2=document.getElementById('rev-write'); if (w2) w2.hidden=true; prefillRevForm(); }
               document.getElementById('view-review-detail').scrollTop=0;
             }
             document.getElementById('rev-d-body').addEventListener('click', function(e){
@@ -7103,7 +7149,7 @@ html, body{ overflow-x:hidden !important; }
             </div>
             <p style="margin:18px 8px 0;font-size:12px;line-height:1.7;color:#8a8a95;text-align:center">本アプリは、時間割・出欠・課題の管理と科目情報の閲覧ができるサービスです。</p>
             <div style="text-align:center;padding:20px 0 8px;font-size:12px;color:#8a8a95"><a href="terms.html" style="color:#8a8a95;text-decoration:none">利用規約</a><span style="margin:0 10px;color:#c9c9d1">|</span><a href="privacy.html" style="color:#8a8a95;text-decoration:none">プライバシーポリシー</a></div>
-            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master117</p>
+            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master118</p>
           </div>
 
           <!-- tab bar -->
@@ -9846,6 +9892,39 @@ function geoOnCampusAt(lat, lon){
         for (var i = 0; i < PERIODS.length; i++) if (mins >= PERIODS[i].sm && mins < PERIODS[i].em) return PERIODS[i].n;
         return null;
       }
+      /* master118: 自分の時間割グリッドの実寸（セル高）を測る。
+         renderTT が従来インラインで行っていた逆算と同一式。
+         グリッドがレイアウトされていない（非表示）ときは null。 */
+      function __measureTTGeom(){
+        var g = document.getElementById("tt-grid");
+        if (!g) return null;
+        var np = 0; PERIODS.forEach(function(p){ if (p.n <= TT_MAXP) np++; });
+        var H = g.getBoundingClientRect().height, gap = 2, fixed = 22 + 18 + gap * (np + 1 + (TT_SHOW_OD ? 1 : 0));
+        if (!(H > 0) || np <= 0) return null;
+        var cell = null, od = null;
+        if (TT_SHOW_OD){
+          var u = (H - fixed) / (np + 0.72);
+          if (0.72 * u >= 72){ cell = u; od = 0.72 * u; }
+          else { od = 72; cell = (H - fixed - 72) / np; }
+        } else { cell = (H - fixed) / np; }
+        if (!(cell > 0)) return null;
+        return { cell: cell, od: od, maxp: TT_MAXP, showOd: !!TT_SHOW_OD, np: np };
+      }
+      /* master118: __ttGeom の記録。起動直後のレイアウト遷移中に測ると
+         大きすぎるセル高が残り続けるため、記録のたびに 700ms／2200ms
+         後の測り直しを予約し、落ち着いた実寸で上書きする。 */
+      var __geomSettleTimers = [];
+      function __recordTTGeom(){
+        var m = __measureTTGeom();
+        if (m) window.__ttGeom = m;
+        __geomSettleTimers.forEach(function(t){ clearTimeout(t); });
+        __geomSettleTimers = [700, 2200, 4500].map(function(ms){
+          return setTimeout(function(){
+            var m2 = __measureTTGeom();
+            if (m2) window.__ttGeom = m2;
+          }, ms);
+        });
+      }
       function renderTT(){
         renderTtDash();
         /* master90 (final25 (5)): 時間割上部の週バー（第N週＋日付範囲）の
@@ -9873,20 +9952,15 @@ function geoOnCampusAt(lat, lon){
         /* master115: 友達グリッド（friendWeekGridHTML）が自分の時間割と
            同じセル寸法を正確に再現できるよう、確定した行寸法を控える。
            1fr 行の実寸はグリッド高から逆算する（オンデマ行は
-           minmax(72px,.72fr) の解決規則どおり）。 */
-        try {
-          var __np = 0; PERIODS.forEach(function(p){ if (p.n <= TT_MAXP) __np++; });
-          var __H = g.getBoundingClientRect().height, __gap = 2, __fixed = 22 + 18 + __gap * (__np + 1 + (TT_SHOW_OD ? 1 : 0));
-          var __cell = null, __od = null;
-          if (__H > 0 && __np > 0){
-            if (TT_SHOW_OD){
-              var __u = (__H - __fixed) / (__np + 0.72);
-              if (0.72 * __u >= 72){ __cell = __u; __od = 0.72 * __u; }
-              else { __od = 72; __cell = (__H - __fixed - 72) / __np; }
-            } else { __cell = (__H - __fixed) / __np; }
-            if (__cell && __cell > 0) window.__ttGeom = { cell: __cell, od: __od, maxp: TT_MAXP, showOd: !!TT_SHOW_OD, np: __np };
-          }
-        } catch (e) {}
+           minmax(72px,.72fr) の解決規則どおり）。
+           master118: 計測を __measureTTGeom に切り出し、記録は
+           __recordTTGeom 経由にした。起動直後は .tt-fill の高さが
+           落ち着く前（実測で fill 964px→874px に遷移）に renderTT が
+           走ると、セル高を大きく測った値（145.39px、正値 125.95px）が
+           __ttGeom に残り続け、友だちグリッドのセルが異常に長くなる
+           実機症状があった（verify118-20261221/geomtimeline で時系列
+           実証）。記録後に時間を置いた測り直しで確定値に上書きする。 */
+        try { __recordTTGeom(); } catch (e) {}
         var visDays = TT_SHOW_SAT ? [0,1,2,3,4,5] : [0,1,2,3,4];
         g.style.gridTemplateColumns = "28px repeat(" + visDays.length + ",minmax(0,1fr))";
         var html = "<div></div>";
@@ -14301,7 +14375,12 @@ function __splitGrading(rows){
           PERIODS.forEach(function(p){
             var c = courseAt(d, p.n);
             if (!c || isOnDemandRec(c)) return;
-            tt.push({ code:c.code, name:dispTitle(c), day:d, period:p.n, room:c.room || "" });
+            /* master118: 本人の色（hueIdx/density）も一緒に公開する。
+               受け側はこれで本人の時間割と同色に描く（無い相手＝旧版
+               からの共有では受け側が既定色で描く）。 */
+            tt.push({ code:c.code, name:dispTitle(c), day:d, period:p.n, room:c.room || "",
+              hueIdx:(typeof c.hueIdx === "number" ? c.hueIdx : hueForCode(c.code)),
+              density:(typeof c.density === "string" && c.density) ? c.density : "deep" });
           });
         }
         var ov = [];
@@ -14404,8 +14483,9 @@ function __splitGrading(rows){
       }
       /* 相手の週間時間割グリッド：自分の時間割（renderTT）と同じ
          .tt / .cell の見た目で、相手の sharedCal.tt を曜限に並べる。
-         色は科目コードから自分の時間割と同じ規則（hueForCode＋deep）で
-         決める。今日の列には、今日の日付の ov（休講・教室変更）を
+         色は master118 から、本人が公開した hueIdx/density で決める
+         （本人の時間割と同色。色なしの旧共有では hueForCode＋deep の
+         既定色）。今日の列には、今日の日付の ov（休講・教室変更）を
          自分の時間割と同じ作法（休＝バッジ＋減色地、教室変更＝
          新しい教室＋バッジ）で反映する。読み取り専用（ボタンにしない）。
          旧形式の共有データに ev（予定）が残っていても読まない（第25弾）。 */
@@ -14430,6 +14510,11 @@ function __splitGrading(rows){
         for (var fp = 3; fp <= TT_MAXP; fp++) fRows.push("1fr");
         var fH;
         var __geom = (typeof window !== "undefined") ? window.__ttGeom : null;
+        /* master118: 自分のグリッドが今レイアウトされているなら、その
+           実寸を最優先で使う（記録済み __ttGeom は起動直後の遷移中に
+           測った古い値が残ることがあるため）。非表示で測れないとき
+           だけ記録値にフォールバックする。 */
+        try { var __liveGeom = (typeof __measureTTGeom === "function") ? __measureTTGeom() : null; if (__liveGeom) __geom = __liveGeom; } catch (e) {}
         if (__geom && __geom.maxp === TT_MAXP && __geom.np >= 1){
           var __px = function(v){ return (Math.round(v * 100) / 100) + "px"; };
           var __fr = ["22px"];
@@ -14452,7 +14537,13 @@ function __splitGrading(rows){
           visDays.forEach(function(di){
             var t = byCell[di + "|" + p.n];
             if (t){
-              var shim = { code:t.code, title:t.name || "", hueIdx:hueForCode(t.code), density:"deep" };
+              /* master118: 色は本人が公開した hueIdx/density を使う
+                 （本人の時間割と同色）。色が付いていない共有（旧版の
+                 相手）では hueForCode＋deep = 既定色（法政オレンジ
+                 #E67E00）にフォールバックする。 */
+              var shim = { code:t.code, title:t.name || "",
+                hueIdx:(typeof t.hueIdx === "number" ? t.hueIdx : hueForCode(t.code)),
+                density:(typeof t.density === "string" && t.density) ? t.density : "deep" };
               var o = (di === TODAY7) ? ovToday[t.code] : null;
               var isCancel = !!(o && o.type === "cancel");
               var roomTxt = (o && o.type === "room") ? (o.room || "") : (t.room || "");
@@ -17960,6 +18051,15 @@ function __splitGrading(rows){
             if (remote[j].uid === myUid && remote[j].year === year) return remote[j];
           }
         }
+        /* master118: 「自分のレビュー一覧」用に取得済みの自分の分
+           （crevRemoteMine）も探す。科目別取得（crevRemote）がまだ
+           来ていない状態で一覧から編集を開くと、端末内にも科目別
+           キャッシュにも無いために見つからず、空の新規フォームに
+           なる実機不具合があった（verify118-20261221 R1/R2 で再現）。 */
+        for (var m = 0; m < crevRemoteMine.length; m++){
+          var rr = crevRemoteMine[m];
+          if (rr && crevKey(rr.code, rr.teacher) === k && rr.year === year) return rr;
+        }
         return null;
       }
       function crevAvg(list, key){
@@ -18309,7 +18409,13 @@ function __splitGrading(rows){
         });
         var wt = sec.querySelector(".crv-write-top");
         if (wt) wt.addEventListener("click", function(){
-          renderCreviewForm();
+          /* master118: ハブを開いた時点の crvForm を使い回さない。
+             リモート取得が完了してから押されることが多く、その時点の
+             使い回しでは自分のレビューが見つからず（mine=null のまま）
+             空の新規フォームになっていた（verify118 R2 で再現）。
+             クリック時に openCreview で mine を引き直してフォームを
+             組み立てる。 */
+          openCreview(c, "form");
           var b2 = document.getElementById("creview-body");
           if (b2) b2.scrollTop = 0;
         });
@@ -18402,6 +18508,14 @@ function __splitGrading(rows){
       function openCreview(c, mode, mineOverride){
         if (!c) return;
         var mine = mineOverride || crevMineFor(c.code, c.teacher, CREV_YEAR);
+        /* master118: リモート由来（科目別取得・自分のレビュー一覧取得）
+           の自分のレビューは、端末内 myReviews に取り込んでから編集
+           する。取り込まないと、送信しても同一レコードの更新として
+           永続化されず、新規投稿として扱われてしまう。 */
+        if (mine && myReviews.indexOf(mine) === -1){
+          myReviews.push(mine);
+          if (typeof __save === "function") __save();
+        }
         crvForm = {
           course: c,
           /* master117: カタログに無い科目のレビュー編集では、呼び出し側が
@@ -20394,7 +20508,11 @@ function __splitGrading(rows){
             var c = (typeof byCode === "function") ? byCode(r.code) : null;
             if (c) {
               document.getElementById("sheet-creview-mine").classList.remove("on");
-              openCreview(c, "form");
+              /* master118: クリックしたレコード自体を更新先に固定する
+                 （従来は openCreview 内の crevMineFor 任せで、リモート
+                 のみのレビューでは見つからず空フォームになっていた。
+                 カタログ外科目の orphan 経路と同じ扱いに統一）。 */
+              openCreview(c, "form", r);
               return;
             }
             /* master116: 科目カタログ（全17,876件）が未ロードの間は byCode が
@@ -20432,7 +20550,7 @@ function __splitGrading(rows){
               var c2 = ok ? ((typeof byCode === "function") ? byCode(r.code) : null) : null;
               if (!c2) { openOrphan(); return; }
               document.getElementById("sheet-creview-mine").classList.remove("on");
-              openCreview(c2, "form");
+              openCreview(c2, "form", r);
             });
           });
         });
