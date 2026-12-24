@@ -7261,7 +7261,7 @@ html, body{ overflow-x:hidden !important; }
             </div>
             <p style="margin:18px 8px 0;font-size:12px;line-height:1.7;color:#8a8a95;text-align:center">本アプリは、時間割・出欠・課題の管理と科目情報の閲覧ができるサービスです。</p>
             <div style="text-align:center;padding:20px 0 8px;font-size:12px;color:#8a8a95"><a href="terms.html" style="color:#8a8a95;text-decoration:none">利用規約</a><span style="margin:0 10px;color:#c9c9d1">|</span><a href="privacy.html" style="color:#8a8a95;text-decoration:none">プライバシーポリシー</a></div>
-            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master119</p>
+            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master120</p>
           </div>
 
           <!-- tab bar -->
@@ -11369,7 +11369,7 @@ function __splitGrading(rows){
         var slotSText = slotTimes.length ? slotTimes.join('・') : '&nbsp;';
         var slotVSize = slotEntries.length >= 5 ? ' style="font-size:14px"' : slotEntries.length >= 3 ? ' style="font-size:16px"' : slotEntries.length === 2 ? ' style="font-size:19px"' : '';
         document.getElementById("course-body").innerHTML =
-          '<div class="course-hero hero-editable" style="background:'+resBg(c)+';color:'+resInk(c)+'"><div class="en">'+esc(c.en)+'</div><h2>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</h2>' +
+          '<div class="course-hero hero-editable" style="background:'+resBg(c)+';color:'+resInk(c)+'"><div class="en">'+esc(c.en || '')+'</div><h2>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</h2>' +
           (c.customTitle ? '<div class="hero-official">正式名称：'+esc(c.title)+'</div>' : '') +
           '<button type="button" class="hero-edit-btn" id="hero-edit-btn" aria-label="授業名と色を編集"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>編集</button>' +
           '<div class="hero-bottom"><button class="review-link" id="rev-btn">レビューを書く・見る</button></div></div>' +
@@ -11405,10 +11405,10 @@ function __splitGrading(rows){
           '<div class="keyfacts">' +
             '<div class="kf"><div class="k">曜限</div><div class="v"'+slotVSize+'>'+slotVText+'</div><div class="s">'+slotSText+'</div></div>' +
             roomFactHtml +
-            '<div class="kf"><div class="k">単位</div><div class="v">'+c.credits+'<small>単位</small></div><div class="s">&nbsp;</div></div>' +
+            '<div class="kf"><div class="k">単位</div><div class="v">'+(c.credits == null ? '―' : c.credits)+'<small>単位</small></div><div class="s">&nbsp;</div></div>' +
           '</div>' +
           '<ul class="mini-rows">' +
-            '<li><span class="k">担当教員</span><span class="v">'+esc(c.teacher)+'</span></li>' +
+            '<li><span class="k">担当教員</span><span class="v">'+esc(c.teacher || '')+'</span></li>' +
             '<li><span class="k">年度 / 学期</span><span class="v">2026 / '+(annualOf(c) ? "通年（"+(c.term === "spring" ? "春学期" : "秋学期")+"）" : (c.term === "spring" ? "春学期" : "秋学期"))+'</span></li>' +
             '<li><span class="k">登録コード</span><span class="v">'+esc(c.code)+'</span></li>' +
             (c.lottery ? '<li><span class="k">種別</span><span class="v">抽選科目</span></li>' : '') +
@@ -11458,10 +11458,10 @@ function __splitGrading(rows){
           })() +
           '<a class="loyola-link" href="https://syllabus.hosei.ac.jp/" target="_blank" rel="noopener">法政シラバスで原文を見る<span class="arr">↗</span></a>' +
           '<p class="src-note" style="margin:-6px 0 12px">法政では法政シラバスの詳細ページ自体が全文ページのため、「ブラウザで全文を見る」リンクは無く、ページ上部に印刷ボタンがあります。公式サイトのシラバス検索から年度2025＋登録コード '+c.code+' で原文を開けます。</p>' +
-          '<div class="panel"><div class="ph">テキスト（教科書）</div><p style="font-size:13.5px;margin:0">'+esc(c.textbook)+'</p></div>' +
+          '<div class="panel"><div class="ph">テキスト（教科書）</div><p style="font-size:13.5px;margin:0">'+(c.textbook ? esc(c.textbook) : '<span style="color:var(--app-sub)">シラバスに記載なし</span>')+'</p></div>' +
           '<div class="panel"><div class="ph">科目情報</div>' +
-            '<p style="font-size:13.5px;margin:0 0 6px">'+esc(c.fac)+'／'+esc(c.form)+'／ナンバリング '+c.numbering+'（'+c.level+'）</p>' +
-            '<p style="font-size:13.5px;margin:0">'+esc(c.note)+'</p>' +
+            '<p style="font-size:13.5px;margin:0 0 6px">'+esc(c.fac || '')+'／'+esc(c.form || '')+(c.numbering ? '／ナンバリング '+esc(c.numbering)+(c.level ? '（'+esc(c.level)+'）' : '') : '')+'</p>' +
+            '<p style="font-size:13.5px;margin:0">'+esc(c.note || '')+'</p>' +
             '<p class="src-note" style="margin-top:8px">出典：法政大学 法政シラバス「シラバス参照」2026年度・登録コード '+c.code+'（公式サイト経由・ログイン不要で公開）</p></div>' +
           '<button class="sem-open-btn" id="sem-open-btn" type="button"><span><span class="sob-main">学期の出欠を確認</span><span class="sob-sub">'+'全回の一覧をまとめて確認' +'</span></span>'+(unrecCount(code, c, st) > 0 ? '<span class="sob-badge">未記録'+unrecCount(code, c, st)+'件</span>' : '')+'<span class="sob-arr" aria-hidden="true">›</span></button>' +
           '<div class="edit-row"><button class="btn-del" id="del-btn">'+(isPlaced(c)?"時間割から削除":"削除")+'</button></div>';
@@ -11951,7 +11951,7 @@ function __splitGrading(rows){
         var limit = hasLim ? attLimitOf(code, total) : 0;
         var remain = Math.max(0, limit - cnt.x);
         var p = PERIODS[c.period-1] || { s:"", e:"" };
-        var html = '<div class="course-hero" style="background:'+resBg(c)+';color:'+resInk(c)+'"><div class="en">'+esc(c.en)+'</div><h2>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</h2>' +
+        var html = '<div class="course-hero" style="background:'+resBg(c)+';color:'+resInk(c)+'"><div class="en">'+esc(c.en || '')+'</div><h2>'+esc(dispTitle(c))+(window.__catChip?window.__catChip(c):'')+'</h2>' +
           '<p style="margin:8px 0 0;font-size:12.5px;opacity:.92">'+(c.period===7 ? DAYS[c.day]+' オンデマンド' : (c.day < 0 || c.period < 1) ? '曜日時限未定' : DAYS[c.day]+c.period+'限（'+p.s+'–'+p.e+'）')+'・'+esc(c.room)+' ・ '+(annualOf(c) ? '通年全'+annualOf(c).total+'回（この学期は'+total+'回）' : '全'+total+'回')+'</p></div>';
         html += '<p style="font-size:13px;line-height:1.7;margin:0 0 12px">位置情報から出欠を自動で記録しています。違っている回は、タップして上書きできます。</p>';
         if (planConf(c) === 'unresolved') html += '<p style="font-size:12.5px;line-height:1.7;margin:0 0 12px">この科目はシラバスの記載形式のため、授業内容と開催回の対応が確定していません。出欠は開催日ごとに記録されます。</p>';
