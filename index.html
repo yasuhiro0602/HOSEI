@@ -7261,7 +7261,7 @@ html, body{ overflow-x:hidden !important; }
             </div>
             <p style="margin:18px 8px 0;font-size:12px;line-height:1.7;color:#8a8a95;text-align:center">本アプリは、時間割・出欠・課題の管理と科目情報の閲覧ができるサービスです。</p>
             <div style="text-align:center;padding:20px 0 8px;font-size:12px;color:#8a8a95"><a href="terms.html" style="color:#8a8a95;text-decoration:none">利用規約</a><span style="margin:0 10px;color:#c9c9d1">|</span><a href="privacy.html" style="color:#8a8a95;text-decoration:none">プライバシーポリシー</a></div>
-            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master120</p>
+            <p id="web-ver" style="margin:0 8px 4px;font-size:11px;color:#8a8a95;text-align:center">Web master122</p>
           </div>
 
           <!-- tab bar -->
@@ -7776,6 +7776,7 @@ window.__ensureSortable = function(cb){
          の一部。NO_CLASS_DATES は提供元の学年暦そのもので法政には使えない）。 */
       var attRec = {};
       var attDel = {};
+      var attBlock = {};   /* master121: meetingIds the user EXPLICITLY cleared (session picker / tap cycle / semester screen / count return). Only attBlock stops re-judgement; attDel alone no longer does, because rebuild side effects also write attDel. */
       var sessTs = {};   /* code -> { meetingIdx: 操作時刻 } 本人記録の操作時刻（保存時刻ではない） */
       function touchSess(code, idx){ if (!sessTs[code]) sessTs[code] = {}; sessTs[code][idx] = Date.now(); }
       function offeringKey(c){ return "hosei|2026|" + c.term + "|" + c.code; }
@@ -7796,7 +7797,15 @@ window.__ensureSortable = function(cb){
           var mid = meetingId(c, d.sessIdx); if (next[mid]) return;
           next[mid] = { s: d.kind, src: "auto", ts: d.ts || now };
         });
-        Object.keys(attRec).forEach(function(mid){ if (!next[mid] && !attDel[mid]) attDel[mid] = now; });
+        Object.keys(attRec).forEach(function(mid){
+          if (next[mid] || attDel[mid]) return;
+          /* master121: an auto record that was not rebuilt because its material
+             (geoAutos) is missing or shrunken in this save is PRESERVED, never
+             tombstoned as a rebuild side effect. Auto records are deleted only
+             via the explicit attDel writes at the removal sites. */
+          if (attRec[mid] && attRec[mid].src === "auto"){ next[mid] = attRec[mid]; return; }
+          attDel[mid] = now;
+        });
         Object.keys(next).forEach(function(mid){ delete attDel[mid]; });
         /* カタログ未ロードで解決できなかった科目の記録は、削除扱いに
            せず従来の記録をそのまま保持する（上智 #375 移植）。 */
@@ -8001,10 +8010,12 @@ function geoOnCampusAt(lat, lon){
         for (var i=0;i<geoAutos.length;i++) if (geoAutos[i].code===code && geoAutos[i].sessIdx===sessIdx) return geoAutos[i];
         return null;
       }
-      /* A session counts as auto-recorded under exactly the same condition the
-         plan rendering uses: geo on globally and for this course. */
+      /* master121: a session counts as auto-recorded whenever a record exists.
+         The geo ON/OFF switches gate only the CREATION of new records (the
+         judgement side); display and counting look at the record alone, so
+         turning the feature off never makes past records look unrecorded. */
       function isAutoSess(code, sessIdx){
-        return geoEnabled && geoPerCourse[code] !== false && !!autoRecordFor(code, sessIdx);
+        return !!autoRecordFor(code, sessIdx);
       }
       function initGeo(){
         IN_TT.forEach(function(code){ geoPerCourse[code] = true; });
@@ -8218,7 +8229,7 @@ function geoOnCampusAt(lat, lon){
           if (annualOf(c)){ var __gb = sessBounds(c, mt); if (idx < __gb.from || idx >= __gb.to) return false; } /* 通年はこの学期の範囲だけに書く */
           else if (mt > 0 && idx >= mt) return false; /* 計画回数を超える開催には書かない */
         }
-        if (attDel[meetingId(c, idx)]) return false; /* 本人が削除した開催には自動で書き戻さない */
+        if (attBlock[meetingId(c, idx)]) return false; /* master121: 本人が明示的に消した開催には書き戻さない。attDel は作り直しの副作用でも付くため、証拠の残る回は再判定で復活できるよう attDel では止めない */
         if (sessState[c.code] && sessState[c.code][idx]) return false; /* 本人記録は上書きしない */
         if (autoRecordFor(c.code, idx)) return false;
         geoAutos.push({ code: c.code, sessIdx: idx, kind: kind || "a", why: "geo", ts: ts || Date.now() });
@@ -8576,7 +8587,7 @@ function geoOnCampusAt(lat, lon){
             var __roomStr = (c.room || (typeof byCode === "function" && byCode(c.code) && byCode(c.code).room) || "");
             if (__roomStr.indexOf("オンライン") >= 0){
               var __exOn = autoRecordFor(c.code, idx);
-              if (__exOn){ var __giOn = geoAutos.indexOf(__exOn); if (__giOn >= 0){ geoAutos.splice(__giOn, 1); __save(); } }
+              if (__exOn){ var __giOn = geoAutos.indexOf(__exOn); if (__giOn >= 0){ attDel[meetingId(c, idx)] = Date.now(); geoAutos.splice(__giOn, 1); __save(); } } /* master121: 明示的な取り消しは attDel を書いてから消す（collectAttRec の自動保存対象から外すため） */
               return;
             }
             var verdict = geoStateAt(obs, startMs, endMs, now);
@@ -8588,7 +8599,7 @@ function geoOnCampusAt(lat, lon){
                  回は sessState 側が優先され geoAutos には残らないため、
                  ここで触れるのは未修正の自動記録だけ。本人が消した回は
                  attDel ガードで二度と書かない。 */
-              if (!attDel[meetingId(c, idx)] && !(sessState[c.code] && sessState[c.code][idx])){
+              if (!attBlock[meetingId(c, idx)] && !(sessState[c.code] && sessState[c.code][idx])){ /* master121: attDel→attBlock */
                 if (verdict && ex.kind !== verdict){ ex.kind = verdict; ex.ts = startMs; __save(); }
                 else if (!verdict){
                   /* master93: 証拠が後から揃い、以前の自動記録の根拠が
@@ -8597,7 +8608,7 @@ function geoOnCampusAt(lat, lon){
                      いたと分かり、かつ欠席の信頼条件も満たさない場合）。
                      本人の記録・削除には触れない。 */
                   var gi = geoAutos.indexOf(ex);
-                  if (gi >= 0){ geoAutos.splice(gi, 1); __save(); }
+                  if (gi >= 0){ attDel[meetingId(c, idx)] = Date.now(); geoAutos.splice(gi, 1); __save(); } /* master121: 明示的な取り消しは attDel を書いてから消す */
                 }
               }
               return;
@@ -11343,7 +11354,7 @@ function __splitGrading(rows){
             var mi = ord;
             var cur = __weekCur(mi);
             var sv = sessState[code][mi] || "";
-            var auto = (!sv && geoEnabled && geoPerCourse[code] !== false) ? autoRecordFor(code, mi) : null;
+            var auto = (!sv) ? autoRecordFor(code, mi) : null; /* master121: 表示は記録の有無だけ（ON/OFFで消えない） */
             if (auto){
               return extra.concat(['<li class="sess has-auto'+(cur?' cur':"")+'" data-sess="'+mi+'" role="button" tabindex="0" aria-label="第'+it.kai+'回は'+(auto.kind==="x" ? "授業開始時刻にキャンパスにいなかった記録" : "キャンパスにいた記録")+'から自動で「'+SESS_LABEL[auto.kind]+'」と記録されています（タップで本人記録に直せます）"><span class="wn">'+it.kai+'</span><span>'+esc(topic)+'</span>'+(cur?'<span class="thisweek">今週</span>':"")+'<span class="sess-chip s'+(auto.kind==="a"?"aa":auto.kind==="x"?"ax":"al")+'" data-chip="'+mi+'"'+(cur?' style="margin-left:6px"':"")+'>'+GEO_AUTO_LABEL[auto.kind]+'</span></li>']);
             }
@@ -11417,7 +11428,7 @@ function __splitGrading(rows){
           courseSchedHTML(c) +
           '<div class="panel"><div class="ph">成績評価</div>'+gradHtml+'</div>' +
           '<div class="panel"><div class="ph">授業計画 <span class="weekpill">'+curWeekFor(c.term)+'週目</span></div>'+planHtml+
-            (geoAutos.some(function(d){ return d.code===code && geoEnabled && geoPerCourse[code] !== false; }) ? '<p class="src-note" style="margin-top:10px;line-height:1.75">違ったらその回をタップで修正（本人記録が優先）<br>確定は不要</p>' : '') +
+            (geoAutos.some(function(d){ return d.code===code; }) ? /* master121: 記録があれば案内を出す（ON/OFF無関係） */ '<p class="src-note" style="margin-top:10px;line-height:1.75">違ったらその回をタップで修正（本人記録が優先）<br>確定は不要</p>' : '') +
             '<p class="src-note" style="margin-top:8px">'+(function(){ var __a = annualOf(c), __r3 = annualRange(c); return __a ? 'この授業は通年で全'+__a.total+'回です（'+(c.term === "spring" ? "春学期" : "秋学期")+'は第'+(__r3.from+1)+'〜'+__r3.to+'回）' : 'この授業は全'+sessionItems(c).length+'回です'; })() + (function(){ var pi = planItems(c); var np = 0, nn = 0; pi.forEach(function(x){ if (x.kind === "p") np++; if (x.kind === "n") nn++; }); var t = ""; if (np) t += "。部の概要" + np + "件"; if (nn) t += (np ? "と" : "。") + "備考" + nn + "件"; if (t) t += "は授業回数に含めていません"; return t; })() + '。進行は休講・補講で前後します。各回をタップすると、その回だけの出欠を記録できます。</p>' + (planConf(c) === 'unresolved' ? '<p class="src-note" style="margin-top:8px">この科目はシラバスの記載形式のため、授業内容と開催回の対応が確定していません。出欠は開催順に記録されます。</p>' : '') + '</div>' +
           (function(){
             var nf = {};
@@ -11520,6 +11531,8 @@ function __splitGrading(rows){
               touchSess(code, idx);
               attState[code] = sessCounts(code);
               geoAutos = geoAutos.filter(function(d){ return !(d.code === code && d.sessIdx === idx); });
+              var __cPk = byCode(code); /* master121: 明示的な消去は attDel＋attBlock、記録の確定は attBlock 解除 */
+              if (__cPk){ var __midPk = meetingId(__cPk, idx); if (val){ delete attBlock[__midPk]; } else { attDel[__midPk] = Date.now(); attBlock[__midPk] = Date.now(); } }
               try { if (typeof __save === "function") __save(); } catch (e) {}
              
               root.classList.remove("on");
@@ -11535,13 +11548,13 @@ function __splitGrading(rows){
           function cycle(){
             if (li.__lpSuppress && Date.now() - li.__lpSuppress < 700){ li.__lpSuppress = 0; return; }
             var code2 = curCourse.code; var idx = parseInt(li.getAttribute("data-sess"), 10);
-            var auto = (!sessState[code2][idx] && geoEnabled && geoPerCourse[code2] !== false) ? autoRecordFor(code2, idx) : null;
+            var auto = (!sessState[code2][idx]) ? autoRecordFor(code2, idx) : null; /* master121: 表示・操作は記録の有無だけ */
             if (auto){
               /* Fixing an auto-filled row: the tap advances from the auto value and the
                  result becomes a manual record (absolute). The auto entry is consumed,
                  and the detail is re-rendered so badge/chip switch to the manual style. */
               var nxt = auto.kind === "a" ? "l" : "x";
-              sessState[code2][idx] = nxt; touchSess(code2, idx);
+              sessState[code2][idx] = nxt; touchSess(code2, idx); delete attBlock[meetingId(curCourse, idx)]; /* master121 */
               attState[code2] = sessCounts(code2);
               geoAutos = geoAutos.filter(function(d){ return !(d.code===code2 && d.sessIdx===idx); });
               var scEl = document.querySelector("#sheet-course .screen");
@@ -11554,7 +11567,7 @@ function __splitGrading(rows){
             }
             var cur = sessState[code2][idx] || "";
             var next = cur === "" ? "a" : cur === "a" ? "l" : cur === "l" ? "x" : cur === "x" ? "c" : "";
-            if (next) sessState[code2][idx] = next; else delete sessState[code2][idx];
+            if (next){ sessState[code2][idx] = next; delete attBlock[meetingId(curCourse, idx)]; } else { delete sessState[code2][idx]; attDel[meetingId(curCourse, idx)] = Date.now(); attBlock[meetingId(curCourse, idx)] = Date.now(); } /* master121: 明示消去 */
             touchSess(code2, idx);
             paintSess();
            
@@ -11570,7 +11583,7 @@ function __splitGrading(rows){
               var idx3 = parseInt(li.getAttribute("data-sess"), 10);
               var code3 = curCourse.code;
               var sv3 = sessState[code3][idx3] || "";
-              var au3 = (!sv3 && geoEnabled && geoPerCourse[code3] !== false) ? autoRecordFor(code3, idx3) : null;
+              var au3 = (!sv3) ? autoRecordFor(code3, idx3) : null; /* master121: 記録の有無だけ */
               openSessPick(code3, idx3, sv3 || (au3 ? au3.kind : ""));
             }, 480);
           });
@@ -12065,7 +12078,8 @@ function __splitGrading(rows){
         var cur = s.st || "";
         var next = order[(order.indexOf(cur) + 1) % order.length];
         if (!sessState[code]) sessState[code] = {};
-        if (next) sessState[code][s.planIdx] = next; else delete sessState[code][s.planIdx];
+        var __cSem = courseForSess(code) || byCode(code); /* master121: 明示消去は attDel＋attBlock */
+        if (next){ sessState[code][s.planIdx] = next; if (__cSem) delete attBlock[meetingId(__cSem, s.planIdx)]; } else { delete sessState[code][s.planIdx]; if (__cSem){ attDel[meetingId(__cSem, s.planIdx)] = Date.now(); attBlock[meetingId(__cSem, s.planIdx)] = Date.now(); } }
         touchSess(code, s.planIdx);
         attState[code] = sessCounts(code);
         geoAutos = geoAutos.filter(function(d){ return !(d.code===code && d.sessIdx===s.planIdx); });
@@ -12077,6 +12091,7 @@ function __splitGrading(rows){
         var sess = semSessions(code)[idx]; if (!sess || sess.src === "hon") return;
         if (!sessState[code]) sessState[code] = {};
         sessState[code][sess.planIdx] = val;
+        delete attBlock[meetingId(c2, sess.planIdx)]; /* master121 */
         touchSess(code, sess.planIdx);
         attState[code] = sessCounts(code);
         /* a manual fix supersedes any auto record for that session */
@@ -13380,7 +13395,7 @@ function __splitGrading(rows){
         var m = sessState[code] || {};
         var __b3 = sessBounds(c, meetingsTotal(c));
         for (var j = (annualOf(c) ? __b3.to : c.plan.length) - 1; j >= __b3.from; j--){
-          if (m[j] === kind){ delete m[j]; touchSess(code, j); attState[code] = sessCounts(code); return true; }
+          if (m[j] === kind){ delete m[j]; attDel[meetingId(c, j)] = Date.now(); attBlock[meetingId(c, j)] = Date.now(); touchSess(code, j); attState[code] = sessCounts(code); return true; } /* master121: 件数調整での明示的な取り消し */
         }
         return false;
       }
@@ -16610,7 +16625,34 @@ function __splitGrading(rows){
           t = t.trim();
           if (t) title = t;
         }
-        return { title: title, course: best ? best.course : "", courseCode: best ? best.code : "" };
+        var feedCourse = "";
+        if (!best){
+          /* packageA (Yasuhiro decision 2026-12-26): when the catalog match
+             misses, label the task with the feed's own course name as-is
+             (CATEGORIES first, else the SUMMARY "name: rest" prefix) so the
+             course column is not blank. Display-only labelling: courseCode
+             stays "" (not treated as a catalog course). */
+          var hasWord = function(s){ return /[A-Za-z\u3040-\u30FF\u4E00-\u9FFF]/.test(s); };
+          var cats = String(ev.cat || "").split(",");
+          for (var ci2 = 0; ci2 < cats.length; ci2++){
+            var ct = cats[ci2].trim();
+            if (ct.length >= 2 && hasWord(ct) && ct.toLowerCase() !== "attendance"){ feedCourse = ct; break; }
+          }
+          if (!feedCourse){
+            var seps = ["\uFF1A", ":", " - ", "\uFF0D", "\uFF5C"];
+            var cut = -1, cutLen = 0;
+            for (var si = 0; si < seps.length; si++){
+              var ix = title.indexOf(seps[si]);
+              if (ix > 0 && (cut < 0 || ix < cut)){ cut = ix; cutLen = seps[si].length; }
+            }
+            if (cut > 0){
+              var head = title.slice(0, cut).trim();
+              var rest = title.slice(cut + cutLen).trim();
+              if (head.length >= 2 && head.length <= 40 && hasWord(head) && rest){ feedCourse = head; title = rest; }
+            }
+          }
+        }
+        return { title: title, course: best ? best.course : feedCourse, courseCode: best ? best.code : "" };
       }
       /* master113: LMS（Moodle等）の出欠セッションは課題ではないので取り込まない。
          判定は上智と同一基準: タイトルが「出欠」そのもの、または区切り付きで
@@ -20767,7 +20809,7 @@ function __splitGrading(rows){
           document.querySelectorAll("#drawer-nav-sub .drawer-item"),
           function(b){ return b.getAttribute("data-view") || b.id || ""; }); } catch (e) {}
         return { v: 1, inTT: IN_TT.slice(), placed: PLACED, pseq: PLACESEQ, placeSeq: placeSeq,
-          ov: ov, sess: sessState, attRec: collectAttRec(), attDel: attDel, attModel: 2, sessTs: sessTs,
+          ov: ov, sess: sessState, attRec: collectAttRec(), attDel: attDel, attBlock: attBlock, attModel: 2, sessTs: sessTs,
           geo: { e: geoEnabled, per: geoPerCourse, autos: geoAutos, v: 2 },
           prof: prof, ttMaxP: TT_MAXP, ttShowSat: TT_SHOW_SAT, ttShowOd: TT_SHOW_OD,
           tasks: tasks.filter(function(t){ return !t.icalUid; }), taskSeq: taskSeq, /* master57: iCal連携の課題は端末内のみ（__snapshot＝サーバー同期に載せない） */ taskManualIds: taskManualIds, taskHistory: taskHistory,
@@ -20848,7 +20890,7 @@ function __splitGrading(rows){
            では sessState を消さない — 提供元の「旧形式はテストデータのため破棄」は法政には
            当てはまらない（法政の既存 sessState は本物の出欠記録）。次回 __save 時に
            collectAttRec() が attRec へ変換する。 */
-        try { if (d.attModel === 2 && d.attRec){ attRec = d.attRec; attDel = d.attDel || {}; rebuildAttViews(); } } catch (e) {}
+        try { if (d.attModel === 2 && d.attRec){ attRec = d.attRec; attDel = d.attDel || {}; rebuildAttViews(); } attBlock = d.attBlock || {}; } catch (e) {}
         try { if (d.sessTs) __repObj(sessTs, d.sessTs); } catch (e) {}
         try {
           if (d.geo) {
@@ -20858,7 +20900,10 @@ function __splitGrading(rows){
                自動記録は復元しない。v2 以降は本人の選択をそのまま復元する。 */
             if (d.geo.v === 2 && typeof d.geo.e === "boolean") geoEnabled = d.geo.e;
             if (d.geo.per) __repObj(geoPerCourse, d.geo.per);
-            if (d.geo.v === 2 && d.geo.autos) __repObj(geoAutos, d.geo.autos);
+            if (d.geo.v === 2 && d.geo.autos){ /* master121: union, never replace — the geoAutos rebuilt from attRec must not shrink when the saved geo.autos copy is empty or stale */
+              var __seenA = {}; geoAutos.forEach(function(d2){ __seenA[d2.code + "#" + d2.sessIdx] = 1; });
+              d.geo.autos.forEach(function(d2){ if (d2 && d2.code && !__seenA[d2.code + "#" + d2.sessIdx]) geoAutos.push(d2); });
+            }
           }
         } catch (e) {}
         try {
@@ -21158,6 +21203,8 @@ function __splitGrading(rows){
               var mg = mergeAttRecs((cur && cur.attModel === 2) ? (cur.attRec || {}) : {}, (d.attModel === 2) ? (d.attRec || {}) : {},
                                      (cur && cur.attModel === 2) ? (cur.attDel || {}) : {}, (d.attModel === 2) ? (d.attDel || {}) : {});
               d.attRec = mg.rec; d.attDel = mg.del; d.attModel = 2;
+              var __blkU = {}; [cur && cur.attBlock, d.attBlock].forEach(function(m){ if (m) Object.keys(m).forEach(function(k){ __blkU[k] = Math.max(__blkU[k] || 0, m[k] || 0); }); });
+              d.attBlock = __blkU;
             }
           } catch (e) {}
           if (cur) Object.keys(__syncStrip).forEach(function(k){ if (d[k] === undefined && cur[k] !== undefined) d[k] = cur[k]; });

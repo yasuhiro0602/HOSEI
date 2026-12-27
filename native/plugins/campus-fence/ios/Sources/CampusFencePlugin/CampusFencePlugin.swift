@@ -293,7 +293,11 @@ public class CampusFencePlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
             }
             self.stopMonitor(regionIds: Array(ids))
             self.stopSlc()
-            self.pendingFixes.removeAll()
+            // master121 (final57): do NOT discard pendingFixes here. They are
+            // unprocessed evidence for the attendance judgement; turning the
+            // feature off must not destroy evidence. They stay queued until
+            // the JS side drains them via getPendingFixes. The durable event
+            // queue (defaultsEventsKey) is likewise left untouched.
             call.resolve(["status": Self.authString(self.manager.authorizationStatus)])
         }
     }
